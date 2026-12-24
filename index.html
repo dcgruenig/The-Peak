@@ -33,7 +33,7 @@ svg text{font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:800}ima
 .it{display:none}.tight .it{display:block}.iy{visibility:hidden}.cov .iy{visibility:visible;transition:visibility 0s .17s}.card.hide{visibility:hidden}.card.sel::after{content:"";position:absolute;inset:-3px;border:3.5px solid var(--ice);border-radius:7px}.card.drag{transition:none}.jump .card{transition:none!important}
 .card .n{display:none}.card.up.snowed .n{display:block}.card.up.snowed .f{display:none}
 .card.iced>svg{filter:brightness(.92) saturate(.6)}.card.iced::after{content:"";position:absolute;inset:0;border-radius:4px;background:rgba(143,211,232,.45);border:2px solid var(--ice)}
-.card.no{animation:no .3s}@keyframes no{25%{margin-left:-4px}75%{margin-left:4px}}
+@keyframes no{25%{margin-left:-4px}75%{margin-left:4px}}
 #ghosts i{position:absolute;width:55px;height:76px;border:3px dashed var(--ice);border-radius:7px;z-index:90;pointer-events:none}
 #pips{position:absolute;width:49px;height:70px;display:grid;place-items:center;z-index:60;pointer-events:none}#pips .again{width:30px;height:30px;overflow:visible}
 #pips em{position:absolute;top:7px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;padding:1px 5px 1px 4px;border:1.6px solid var(--ink);border-radius:5px;background:var(--bone);font:800 15px/1 'Barlow Condensed';letter-spacing:-.2px;color:var(--ink);white-space:nowrap}#pips em .ic{width:auto;height:13px;margin:0}
@@ -153,11 +153,25 @@ textarea,input[type=text]{display:block;width:100%;padding:9px 11px;border:2.5px
 .sc{flex:none;display:block;width:63px;height:90px;border-radius:6px;box-shadow:2px 3px 0 rgba(20,32,44,.35)}.sc>svg{display:block;width:100%;height:100%}.sc.ok{box-shadow:0 0 0 4px var(--ice),0 0 0 6px var(--ink)}.sc.bad{box-shadow:0 0 0 4px #EE8A8F,0 0 0 6px var(--ink)}
 .sc.turn{animation:turn .3s ease-out}@keyframes turn{from{transform:scaleX(0)}}.solo footer .btn:disabled{opacity:.45}
 .sst{animation:sst .2s both}@keyframes sst{from{opacity:0}}.spz.got{animation-name:gotp}@keyframes gotp{35%{transform:scale(1.12)}}.snap{animation:snap .4s cubic-bezier(.4,0,.6,1)}@keyframes snap{from{transform:none}}.swall.hit{animation:no .3s .3s}
+
+/* the hotkey shown over whatever the mouse is on */
+#kcap{position:absolute;z-index:300;pointer-events:none;display:grid;place-items:center;min-width:22px;height:21px;padding:0 4px;transform:translate(-50%,-30%);opacity:0;transition:opacity .12s,transform .12s;background:var(--bone);color:var(--ink);border:2.2px solid var(--ink);border-radius:6px;box-shadow:0 0 0 1.8px var(--bone),0 4px 0 1.8px #0B141C;font:800 14px/1 'Barlow Condensed'}#kcap.on{opacity:1;transform:translate(-50%,-50%)}
+
+/* the end of a climb */
+.end .mb{padding-bottom:6px}.end footer{border-top:0}.end .lead{margin-bottom:14px;text-wrap:balance}.end.lost header{background-color:#4A1A22}.end.top header{background-color:#8F6218}.end .plate{margin-bottom:12px}.end .aban{margin:18px 0 4px}
+.eps{display:flex;justify-content:center;gap:10px;margin:2px 0 28px}.ep{display:inline-flex;align-items:center;gap:7px;padding:5px 14px 6px 13px;border:2.5px solid var(--ink);border-radius:99px;background:var(--bone);box-shadow:2px 3px 0 rgba(20,32,44,.25);font-size:23px;font-weight:800;line-height:1}.ep small,.et small,.eb small{font-size:14.5px;font-weight:700;letter-spacing:.8px;line-height:1;opacity:.75}.ep .ic{width:24px;height:24px}.ep.kept{background:#BFE6F3}.ep.gone{text-decoration:line-through;text-decoration-thickness:2.5px;opacity:.6}
+.eg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}.et,.eb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;min-width:0;background:var(--bone);border:2.2px solid var(--ink);border-radius:7px;text-align:center}.et b{font-size:23px;font-weight:800;line-height:1}.et b.sm{font-size:18px}
+.eb{grid-column:1/-1;min-height:92px;gap:5px}.eb b{font-size:34px;font-weight:800;line-height:1}.eb i{display:flex;align-items:center;gap:5px;font-style:normal;font-size:20px;font-weight:800;line-height:1}.eb em{font-style:normal}.eb .ic{height:20px}
+.end.top header small{color:var(--bone)}
+
+/* a squeezed column, tapped: it opens over the dimmed board */
+#dim{position:absolute;left:-2000px;right:-2000px;top:-200px;margin-top:0;background:rgba(8,14,20,.62);z-index:500;opacity:0;visibility:hidden;transition:opacity .15s}#dim.on{opacity:1;visibility:visible}
+.hpic{display:block;width:170px;margin:8px auto 0}
 </style></head><body>
 <canvas id="grain" width="160" height="160" hidden></canvas><div id="defs"></div>
 <div id="g">
   <div id="play" hidden><svg id="hud0" viewBox="0 0 390 400"></svg><svg id="hud1" viewBox="0 0 390 400"></svg><div id="stk"></div><div id="trk"></div><div id="board"></div>
-    <button id="hint" aria-label="Hint"><svg viewBox="0 0 20 21"><path d="M7 15Q7 12.500 5 10.500A6 6 0 1 1 15 10.500Q13 12.500 13 15Z" fill="#F6C667" stroke="#14202C" stroke-width="2.200" stroke-linejoin="round"/><path d="M7.500 18.500H12.500" stroke="#14202C" stroke-width="2.600" stroke-linecap="round"/></svg><span>HINT</span></button>
+    <kbd id="kcap" aria-hidden="true"></kbd><button id="hint" aria-label="Hint"><svg viewBox="0 0 20 21"><path d="M7 15Q7 12.500 5 10.500A6 6 0 1 1 15 10.500Q13 12.500 13 15Z" fill="#F6C667" stroke="#14202C" stroke-width="2.200" stroke-linejoin="round"/><path d="M7.500 18.500H12.500" stroke="#14202C" stroke-width="2.600" stroke-linecap="round"/></svg><span>HINT</span></button>
     <button id="skill"></button>
     <button id="climb"><span id="nums"><svg class="ic" viewBox="0 -1 17 29"><path d="M4 2Q9-2 13 3 15 8 12 15H4Q1 8 4 2ZM4 18H12Q13 27 8 27 3 27 4 18Z" fill="#7DB8EE"/><path d="M4 5.500H12.500M3.500 10H13M4.500 22H11.500" stroke="#14202C" stroke-width="2"/></svg><span id="pS"></span><i>×</i><span id="pR"></span><svg class="ic" viewBox="0 -1 20 30"><path d="M5 4Q11 0 15 5L17 20Q16 27 9 26 3 25 3 19Z" fill="none" stroke="#EE6A70" stroke-width="4"/><path d="M4 9L3.400 16" stroke="#F2F5F7" stroke-width="3" stroke-linecap="round"/></svg></span><span id="cb"><span id="ticks"></span><b>CLIMB</b></span></button></div>
   <div id="title" hidden><svg id="tart" viewBox="0 0 390 400"></svg><div id="tb"></div></div>
@@ -432,15 +446,15 @@ function scoreHome(c) {
   const E = R.E; if (E.scored.includes(c)) return;
   E.scored.push(c); E.home++; E.homeS.push(suitOf(c)); const v = E.boss === 'blackice' && !isRed(c) ? 0 : pts(c); E.steps += v; const was = E.rope; if (rank(c) > 10) addRope(TUNE.faceRope); if (daySuit(c)) addRope(DAILY.bonus.r); EV.push({ card: c, s: v, r: E.rope - was, face: 1 }); hook('home', c);
 }
-/* drop: a suit's next card goes straight home from the deck, the turned cards or any column, face down or buried. Only a frozen column holds on to its cards */
+/* drop: a suit's next card goes straight home from the deck, the turned cards or any column, face down, buried or frozen: with everything else stuck, it can be the only way on */
 function dropFrom(s) {
   const E = R.E, n = E.found[s].length, id = s * 13 + n; if (n > 12) return null;
   for (const a of [E.stock, E.waste]) if (a.includes(id)) return { id, a };
-  for (let c = 0; c < 7; c++) for (const a of [E.tab[c].d, E.tab[c].u]) if (a.includes(id)) return c === E.frozen ? null : { id, a, c };
+  for (let c = 0; c < 7; c++) for (const a of [E.tab[c].d, E.tab[c].u]) if (a.includes(id)) return { id, a, c };
   return null;
 }
 function drop(s) {
-  const f = R.E.uses > 0 && dropFrom(s); if (!f) return null; f.a.splice(f.a.indexOf(f.id), 1); R.E.uses--; sendHome(f.id); if (f.c != null) uncover(f.c); return f.id;
+  const f = R.E.uses > 0 && dropFrom(s); if (!f) return null; f.a.splice(f.a.indexOf(f.id), 1); R.E.uses--; sendHome(f.id); if (f.c != null) { uncover(f.c); if (f.c === R.E.frozen && !R.E.tab[f.c].u.length) R.E.frozen = -1; } return f.id;   // no ice left on a column it empties
 }
 /* scout: the last card of a column, or the top of a drawn pile, goes home ahead of its suit and scores now. The pile carries on from where it was and skips the card when it gets there */
 const canScout = s => !!s && (s.p === 'w' ? pileOf(s.c || 0).length > 0 : s.p === 't' && s.c !== R.E.frozen && s.i >= 0 && s.i === R.E.tab[s.c].u.length - 1);
@@ -517,7 +531,7 @@ function nextHome() {
 const cleared = () => R.E.found.every(f => f.length === 13);
 function climb() {
   const E = R.E, o = tally(); if (E.climbs < 1) return null; R.undo = [];
-  E.m += o.total; R.metres += o.total; if (o.total > META.best) META.best = o.total; E.climbs--; E.made++; hook('after');
+  E.m += o.total; R.metres += o.total; if (o.total > META.best) META.best = o.total; if (o.total > (R.top ? R.top.m : 0)) R.top = { m: o.total, s: o.s, r: o.r }; R.homed = (R.homed || 0) + E.home; E.climbs--; E.made++; hook('after');
   E.steps = 0; E.home = 0; E.homeS = []; E.draws = 0; E.rope = baseRope(); E.emptied = [];
   o.won = E.m >= E.target;   // a whole deck sent home doesn't pass by itself: it's banked, and a new deck is dealt
   if (!o.won && E.climbs && cleared()) { redeal(); o.fresh = 1; }
@@ -672,12 +686,12 @@ const portrait = (id, x, y, w, dk) => { const h = w * 95 / 55, f = `x="${x}" y="
 function faceSVG(id, deck) {
   const r = rank(id), s = suitOf(id), c = isRed(id) ? FK.red : FK.ink, sh = !deck && META.shiny.includes(id), dk = deck || META.deck, t = RK[r] || r, ten = r === 10;
   const ix = `<g class="ix">${T(ten ? 6.8 : 6.6, 13.5, t, ten ? 14 : 15.5, c, `text-anchor="middle"${ten ? ' letter-spacing="-.8"' : ''}`)}${suit(s, 6.6, 20, 8, c)}</g>`;
-  const strip = `<g class="iy"><rect x="1.500" y="1.500" width="46" height="26" rx="3" fill="${sh ? '#FBE3A4' : '#fff'}"/>${T(4.500, 15.500, t, 17.500, c, ten ? 'letter-spacing="-.6"' : '')}${suit(s, 41, 9.500, 11, c)}</g>`;
+  const strip = `<g class="iy"><rect x="1.500" y="1.500" width="46" height="26" rx="3" fill="${sh ? '#FBE3A4' : '#fff'}"/>${T(4, 14.800, t, 17, c, ten ? 'letter-spacing="-.6"' : '')}${suit(s, ten ? 25.500 : 20.500, 9, 12, c)}</g>`;   // what shows of a card squeezed in a long column: rank and suit side by side
   if (dk === 'std')   // The Deep's Large Text deck: big rank over a big suit, no pictures
     return `<svg class="f" viewBox="0 0 49 70"><rect x="1" y="1" width="47" height="68" rx="5.500" fill="${sh ? '#FBE3A4' : '#fff'}" stroke="${sh ? '#B8892F' : FK.ink}" stroke-width="2"/>${T(24.500, 34, t, 33, c, `text-anchor="middle"${ten ? ' letter-spacing="-1"' : ''}`)}${suit(s, 24.500, 50.500, 21, c)}${strip}${sh ? spark(41, 8, 5.500) : ''}</svg>`;
   return `<svg class="f" viewBox="0 0 49 70"><rect x=".75" y=".75" width="47.5" height="68.5" rx="3.5" fill="${sh ? '#FBE3A4' : FK.bone}" stroke="${sh ? '#B8892F' : FK.grey}" stroke-width="1.5"/>${ix}<g transform="rotate(180 24.500 35)">${ix.replace('class="ix"', '')}</g>`
     + (r > 10 ? portrait(id, 11, 11.700, 27, dk) : PIPS[r].map(([x, y]) => `<g${y > .5 ? ` transform="rotate(180 ${x * 49} ${y * 70})"` : ''}>${suit(s, x * 49, y * 70, r === 1 ? 24 : 9.6, c)}</g>`).join(''))
-    + `<g class="it">${suit(s, 43, 8.500, 8.500, c)}</g>` + (sh ? spark(42, 8, 5.500) : '') + '</svg>';
+    + strip.replace('"iy"', '"it"').replace('"#fff"', `"${FK.bone}"`) + (sh ? spark(42, 8, 5.500) : '') + '</svg>';
 }
 /* deck picker preview, like The Deep's: just the people, or the big text cards themselves */
 const fanSVG = (id, deck) => deck === 'std' ? faceSVG(id, 'std') : `<svg class="f" viewBox="0 0 49 70"><rect x="1" y="1" width="47" height="68" rx="5" fill="${FK.bone}"/><svg x="2" y="2" width="45" height="66" viewBox="${((rank(id) - 11) * 4 + FACE[suitOf(id)]) * 55} 4 55 80.700"><image href="${DECK_ART[deck]}" width="660" height="95"/></svg><rect x="1" y="1" width="47" height="68" rx="5" fill="none" stroke="${FK.ink}" stroke-width="2"/></svg>`;
@@ -914,7 +928,7 @@ const cardEl = [];
 function makeCards() {
   $('board').innerHTML = [0, 1, 2, 3].map(s => `<div class="slot" id="f${s}">${slotSVG(s)}</div>`).join('') + [0, 1, 2, 3, 4, 5, 6].map(c => `<div class="slot" id="t${c}">${slotSVG(-1)}</div>`).join('') + `<div id="bar"></div><div class="slot" id="s0">${slotSVG(-1)}</div>${[0, 1, 2].map(k => `<div class="slot" id="w${k}">${slotSVG(-1)}</div>`).join('')}`;
   for (let i = 0; i < 52; i++) { const e = cardEl[i] = document.createElement('div'); e.className = 'card'; e.innerHTML = BACK + faceSVG(i); $('board').append(e); }
-  $('board').insertAdjacentHTML('beforeend', '<div id="ghosts"></div><div id="pips"></div>');
+  $('board').insertAdjacentHTML('beforeend', '<div id="ghosts"></div><div id="pips"></div><div id="dim"></div>');
 }
 function resize() {
   if (/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName) && document.activeElement.type !== 'range') return;   // a phone keyboard opening shouldn't shrink the game
@@ -934,7 +948,7 @@ function barSpots() {   // where the deck and its piles sit in the bar. three pi
 }
 function scene() {   // the parts of the goggles that only change with the encounter
   barSpots(); $('skill').innerHTML = SKILL[role().id] + `<span>${role().act}</span><b id="un"></b>`; $('skill').className = role().id; [0, 1, 2, 3].forEach(s => $('f' + s).classList.toggle('day', !!R.daily && R.daily.suit === s));
-  const E = R.E, boss = E.boss || E.storm, bi = boss ? 2 : E.bi ?? Math.min(R.bi, 1), K = G.B / 51, x0 = 195 - 98 * G.A / 112, name = boss ? bossOf(boss).n : HAZARDS[R.stage][bi][0], y = G.CY - 6 - (K - 1) * 46, tags = [[coin, TIERS[bi].coins, FK.gold]]; if (boss) tags.push([crystal, (R.stage + 1) * lab('rate'), FK.bone]);
+  const E = R.E, boss = E.boss || E.storm, bi = boss ? 2 : E.bi ?? Math.min(R.bi, 1), K = G.B / 51, x0 = 195 - 98 * G.A / 112, name = foeName(), y = G.CY - 6 - (K - 1) * 46, tags = [[coin, TIERS[bi].coins, FK.gold]]; if (boss) tags.push([crystal, (R.stage + 1) * lab('rate'), FK.bone]);
   let t = `<g class="hname">` + T(x0, y, name, name.length > 13 ? 17.500 : name.length > 11 ? 19.500 : 22, FK.ink, `stroke="${boss ? STORM[2] : LENS_SKY[R.stage][2]}" stroke-width="3" stroke-opacity=".55" paint-order="stroke" stroke-linejoin="round"`) + '</g><g class="htags">';
   TAGS = tags.map(([ic, v, c], i) => ({ ic, v, c, k: i ? 'k' : 'c', x: x0 + i * 42 + 18, y: y + 20 }));
   tags.forEach(([ic, v, c], i) => t += `<g transform="translate(${x0 + i * 42} ${y + 11}) rotate(${i ? 4 : -4} 18 9)"><rect width="37" height="19" rx="2.5" fill="${c}" stroke="${FK.ink}" stroke-width="2"/>${ic(10.5, 9.5, 6)}${T(21, 15.3, v, 17, FK.ink)}</g>`);
@@ -994,6 +1008,7 @@ function tween(ms, done) {
 }
 /* ---- winning, same as The Deep: the hazard drifts away, its reward tags arc into the coin and crystal dials, then one coin per unused climb leaves the CLIMB gauge.
    everything is already paid and saved before it starts; hold = what the dials show until each piece lands */
+const foeName = () => { const E = R.E, b = E.boss || E.storm; return b ? bossOf(b).n : HAZARDS[R.stage][E.bi ?? Math.min(R.bi, 1)][0]; };   // what's in the goggles
 const DIAL = 41;   // how far in the coin and crystal dials sit: up against the rim, as in The Deep
 let hold = null, TAGS = [];
 function win() {
@@ -1035,7 +1050,18 @@ function place(e, x, y, z, ms = 240) {
   if (e._t !== t) { e._t = t; if (!calm && !$('board').classList.contains('jump')) { ms = e._ms || ms; e._up = now + ms; e._l = lift; clearTimeout(e._to); e._to = setTimeout(() => { e._up = 0; if (!e.classList.contains('drag')) e.style.zIndex = e._z; }, ms); } else e._up = 0; e.style.transform = t; }
   e.style.zIndex = e._up > now ? e._l + z : z;
 }
+/* how far apart a column's cards sit. Only a column that's too long is squeezed: first its face-down cards, then the covered ones go down to a strip with just rank and suit */
+const STRIP = 16, colFit = t => {
+  const k = t.u.length - 1, room = BY - 10 - Y1 - CH, dh = n => t.d.length * n + (kOf('binos') && t.d.length ? 12 : 0); if (k < 1 || dh(8) + 25 * k <= room) return { dn: 8, uu: 25 };
+  return dh(3.2) + 25 * k <= room ? { dn: 3.2, uu: 25 } : { dn: 3.2, uu: Math.min(STRIP, (room - dh(3.2)) / k), tight: true };
+};
+/* tapping a covered card in a squeezed column opens the whole column over the dimmed board. Its uncovered card is played straight away as always */
+let spread = null;
+const unspread = () => { if (spread) { spread = null; if (R && R.scr === 'play') layout(); } };
+const covered = h => h.p === 't' && h.i >= 0 && h.i < R.E.tab[h.c].u.length - 1 && !!colFit(R.E.tab[h.c]).tight;
+const spreadAt = (x, y) => { const v = R.E.tab[spread.c].y; if (Math.abs(x - X(spread.c) - CW / 2) > 46 || y < v[0] - 12 || y > v[v.length - 1] + CH + 14) return -1; return v.reduce((a, q, i) => y >= q ? i : a, 0); };
 function layout() {
+  if (spread && (spread.E !== R.E || R.E.tab[spread.c].u.length < 2)) spread = null; $('dim').className = spread ? 'on' : ''; $('dim').style.height = BAR.y + 196 + 'px';
   { const n = performance.now(); lift = n - liftAt < 260 ? Math.min(lift + 25, 245) : 100; liftAt = n; }
   const E = R.E, back = id => held.find(h => h.id === id) || !calm && EV.some(v => v.flip && v.r && v.card === id) && { clip: 1 }, gives = !calm && TUNE.flipRope > 0 && !(E.boss === 'fray' && E.rope >= 4), put = (id, x, y, z, up, o = {}) => { const e = cardEl[id]; pos[id] = [x, y]; if (!(drag && drag.ids.includes(id))) place(e, x, y, z);
     e.className = 'card' + (up ? ' up' : '') + (o.peek ? ' peek' : '') + (o.clip ? ' clipped' + (kOf('snowball') ? ' grown' : '') : '') + (o.snow ? ' snowed' : '') + (o.hide ? ' hide' : '') + (o.early ? ' early' : '') + (aim && (R.role === 'pathfinder' && !o.home && !o.ice && (o.hand || o.last) || R.role === 'radioman' && o.last) && up && !o.home && !o.hide && !o.ice ? ' pickme' : '') + (o.cov ? ' cov' : '') + (o.tight ? ' tight' : '') + (o.ice ? ' iced' : '') + (sel && cardsAt(sel).includes(id) ? ' sel' : ''); };
@@ -1044,10 +1070,11 @@ function layout() {
   E.found.forEach((f, c) => f.forEach((id, i) => put(id, X(c), Y0, i + 1, true, { hide: i < f.length - 2, home: 1 })));
   const ahead = E.early.filter(id => !E.found[suitOf(id)].includes(id)); ahead.forEach(id => put(id, X(suitOf(id)), Y0, 0, true, { early: 1, home: 1 }));
   E.tab.forEach((t, c) => {
-    let y = Y1, z = 1; const bin = kOf('binos') && t.d.length, k = t.u.length - 1, room = BY - 10 - Y1 - CH, dh = t.d.length * 8 + (bin ? 12 : 0), uu = k > 0 ? Math.min(25, (room - dh) / k) : 0; t.y = [];
-    t.d.forEach((id, i) => { const pk = bin && i === t.d.length - 1; put(id, X(c), y, z++, false, { clip: gives && i === t.d.length - 1 && !!drag && t.u.every(u => drag.ids.includes(u)), peek: pk, cov: pk, tight: pk, ice: E.frozen === c }); y += pk ? 20 : 8; });
+    let y = Y1, z = 1; const bin = kOf('binos') && t.d.length, k = t.u.length - 1, { dn, uu: step, tight } = colFit(t), wide = spread && spread.c === c; let uu = step; t.y = [];
+    t.d.forEach((id, i) => { const pk = bin && i === t.d.length - 1; put(id, X(c), y, z++, false, { clip: gives && i === t.d.length - 1 && !!drag && t.u.every(u => drag.ids.includes(u)), peek: pk, cov: pk, tight: pk, ice: E.frozen === c }); y += pk ? dn + 12 : dn; });
+    if (wide) { uu = Math.min(27, (BY - 10 - CH - 60) / k); y = Math.min(y, BY - 10 - CH - uu * k); z = 600; }
     const top = drag ? t.u.filter(id => !drag.ids.includes(id)).length - 1 : k;   // lifting cards off uncovers the one below straight away
-    t.u.forEach((id, i) => { const b = back(id); put(id, X(c), y, z++, !b, { clip: b && b.clip, peek: b && kOf('binos') && !b.clip, cov: i < top, last: i === k, tight: i < k && uu < 24, snow: E.boss === 'whiteout' && i < k, ice: E.frozen === c }); t.y.push(y); y += uu; });
+    t.u.forEach((id, i) => { const b = back(id); put(id, X(c), y, z++, !b, { clip: b && b.clip, peek: b && kOf('binos') && !b.clip, cov: i < top, last: i === k, tight: tight && !wide && i < k && i !== top && !(drag && drag.open && i > top), snow: E.boss === 'whiteout' && i < k, ice: E.frozen === c }); t.y.push(y); y += uu; });
   });
   $('skill').classList.toggle('ready', aim);
   $('ghosts').innerHTML = sel ? places(sel).map(d => { const [x, y] = d.p === 'f' ? [X(d.c), Y0] : [X(d.c), E.tab[d.c].y[E.tab[d.c].y.length - 1] ?? Y1]; return `<i style="left:${x - 3}px;top:${y - 3}px"></i>`; }).join('') : '';
@@ -1142,7 +1169,7 @@ function flush() {   // show what the last move earned
 const bump = id => { const e = $('st-' + id); if (e) { e.classList.remove('bump'); void e.getBoundingClientRect(); e.classList.add('bump'); } };
 let toastT = 0; function toast(t, ms = 2600) { $('toast').innerHTML = t; $('toast').className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => $('toast').className = '', ms); }
 /* ---- what a tap or drag does */
-function after() { R.deadNext = 0; if (tut) tutDid('move'); sel = null; hint = null; aim = false; refresh(); flush(); save(); stuck(); }
+function after() { R.deadNext = 0; spread = null; keyTip(); if (tut) tutDid('move'); sel = null; hint = null; aim = false; refresh(); flush(); save(); stuck(); }
 function doMove(s, d) { if (canGo(s, d) && !tutOk('move', s, d)) return false; if (move(s, d)) { if (d.p === 'f') SND.home(); else SND.card(); after(); return true; } return false; }
 function doDraw() { if (!tutOk('draw')) return; const n0s = R.E.stock.length, r = draw(); if (!r) { sel = null; layout(); toast('The deck is empty'); return; } if (r === 'turn') SND.deal(6); else SND.draw();
   if (r === 'draw') R.E.waste.slice(-Math.min(npiles(), n0s)).forEach((c, i) => { const e = cardEl[c]; e.style.transitionDelay = i * 70 + 'ms'; e._ms = 240 + i * 70; setTimeout(() => { e.style.transitionDelay = ''; e._ms = 0; }, 420); });   // dealt out one after the other
@@ -1168,21 +1195,30 @@ function hit(x, y) {
   if (y >= Y1 - 8 && y < BY - 4) { const t = R.E.tab[c]; let i = -1; t.y.forEach((v, k) => { if (y >= v) i = k; }); const last = t.y[t.y.length - 1] ?? Y1; return y > last + CH + 30 ? { p: 't', c, i: -1, far: true } : { p: 't', c, i }; } return null;
 }
 const same = (a, b) => a && b && a.p === b.p && a.c === b.c && a.i === b.i;
-function shake(ids) { SND.no(); ids.forEach(id => { const e = cardEl[id]; e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); }); }
+/* can't be played: a small shake. Not a class, because layout() rewrites those and would stop it at once */
+function shake(ids) { SND.no(); if (!calm) ids.forEach(id => cardEl[id].animate({ translate: ['0', '-4px', '4px', '-3px', '2px', '0'] }, { duration: 300, easing: 'ease-in-out' })); }
 /* one tap moves a card (and what lies on it) to its best spot: home, else onto a column. Dragging picks any other spot.
    Only the top row takes two: the first tap picks the card up, so nothing comes back down by accident */
 let lastTap = { t: 0, x: 0, y: 0 };
+/* a tap that lands on something stuck, but only just: the card right beside it, if that one can move. Never the deck (it costs) or the top row */
+function nearby(h, x, y) {
+  if (!x && !y || spread || tut && !(tutAt() || {}).free) return null;
+  for (const r of [3, 5, 8, 11]) for (const [a, b] of [[-r, 0], [r, 0], [0, r], [0, -r]]) { const n = hit(x + a, y + b); if (n && !same(n, h) && !n.far && (n.p === 'w' || n.p === 't' && n.i >= 0 && !covered(n)) && (r < 6 || !h || n.p !== h.p || n.c !== h.c) && cardsAt(n).length && bestPlace(n)) return n; }
+  return null;
+}
 function tap(h, x = 0, y = 0) {
   if (aim) { aim = false; if (R.role === 'specialist') return layout(); if (R.role === 'pathfinder') return doScout(h); if (R.role === 'radioman') return doToss(h); if (h && h.p === 'f') return doDrop(h.c); return layout(); }   // choosing where to drop: anything else calls it off
   if (h && h.p === 's') return doDraw(); const now = performance.now();
   if (now - lastTap.t < 280 && Math.hypot(x - lastTap.x, y - lastTap.y) < 24) return;   // the second half of a double tap out of habit: the card has already gone, so leave the one under it alone
-  if (!h) { sel = null; layout(); return; } const moved = ok => { if (ok) lastTap = { t: now, x, y }; return ok; };
+  const moved = ok => { if (ok) lastTap = { t: now, x, y }; return ok; }, beside = () => { const n = nearby(h, x, y); sel = null; return !!n && moved(doMove(n, bestPlace(n))); };
+  if (!h) { if (sel || !beside()) { sel = null; layout(); } return; }
   if (sel && !same(sel, h) && h.p === 't' && moved(doMove(sel, { p: 't', c: h.c }))) return;
+  if (!spread && covered(h)) { sel = null; spread = { c: h.c, E: R.E }; lastTap = { t: now, x, y }; SND.card(); return layout(); }   // lastTap: a double tap mustn't also play what's now under the finger
   if (hint && hint.s && same(hint.s, h) && moved(doMove(hint.s, hint.d))) return;   // the card the hint is pointing at goes where the hint says
   const a = h.far || h.p === 't' && h.i < 0 ? [] : cardsAt(h);
   if (!a.length) { sel = null; if (h.p === 't' && R.E.frozen === h.c) toast('This column is frozen until you climb'); return layout(); }
   if (h.p === 'f' && !same(sel, h)) { sel = h; return layout(); }
-  const d = bestPlace(h); sel = null; if (d && moved(doMove(h, d))) return; if (!d) shake(a); layout();
+  const d = bestPlace(h); sel = null; if (d ? moved(doMove(h, d)) : h.p !== 'f' && beside()) return; if (!d) shake(a); layout();
 }
 /* holding the deck deals on, each draw paid for as usual, until a card turns up that can be played, the deck runs out or the finger lifts. It never turns the deck over */
 const HOLD = 380, DEAL_ON = 230;
@@ -1193,13 +1229,26 @@ function dealOn() {
   down.t = setTimeout(dealOn, calm ? 400 : DEAL_ON);
 }
 let drag = null, down = null;
+/* hotkeys. pointing at the deck, a pile or the Hint button shows its key, on computers only: never on a phone or tablet, even an iPad with a trackpad (which calls itself a Mac) */
+const KEYED = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+const npile = k => /^[123]$/.test(k) && R && R.E && +k <= npiles() ? npiles() - k : -1;   // the engine counts piles from the deck outwards
+let ptr = null;
+function keyTip() {
+  const e = $('kcap'); let k = '', x = 0;
+  if (ptr && !drag && R && R.E && R.scr === 'play' && $('ov').hidden && ptr[1] < BAR.y + BAR.h) { const h = ptr[3] && ptr[1] >= BAR.y - 4 ? hit(ptr[0], ptr[1]) : null;
+    if (ptr[2]) { k = 'H'; x = 51; } else if (h && h.p === 's') { k = 'D'; x = PS[0] + CW / 2; } else if (h && h.p === 'w' && topOf(h.c) >= 0) { k = npiles() - h.c; x = PW[h.c][0] + CW / 2; } }
+  if (k) { e.textContent = k; e.style.left = x + 'px'; e.style.top = BAR.y - 5 + 'px'; } e.classList.toggle('on', !!k);
+}
 const pt = (e, r = $('g').getBoundingClientRect()) => { return [(e.clientX - r.left) / SC, (e.clientY - r.top) / SC]; };
+function lift1(h) { const ids = cardsAt(h); sel = h; drag = { ids, from: ids.map(i => pos[i]), open: !!spread }; spread = null; layout(); ids.forEach((i, k) => { cardEl[i]._t = null; cardEl[i].style.zIndex = 275 + k; cardEl[i].classList.add('drag'); }); }   // picks cards up under the finger
 function bindBoard() {
-  document.addEventListener('pointerdown', e => { if (!e.target.closest('#trk')) closeTips(); }, true);
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#trk')) closeTips(); if (spread && !e.target.closest('#board')) unspread(); }, true);
   const b = $('board');
-  b.addEventListener('pointerdown', e => { if (busy || autoOn || R.scr !== 'play' || down) return; const [x, y] = pt(e); down = { id: e.pointerId, x, y, h: hit(x, y), r: $('g').getBoundingClientRect() }; if (down.h && down.h.p === 't') hurry(down.h.c); if (down.h && down.h.p === 's' && !aim && R.E.stock.length) { down.deck = 1; down.t = setTimeout(dealOn, HOLD); } try { b.setPointerCapture(e.pointerId); } catch (_) {} });
-  b.addEventListener('pointermove', e => { if (!down || e.pointerId !== down.id) return; const [x, y] = pt(e, down.r), dx = x - down.x, dy = y - down.y;
-    if (!drag) { const h = down.h; if (aim || Math.hypot(dx, dy) < 7 || !h || h.p === 's' || h.p === 't' && h.i < 0) return; const ids = cardsAt(h); if (!ids.length) return; sel = h; drag = { ids, from: ids.map(i => pos[i]) }; layout(); ids.forEach((i, k) => { cardEl[i]._t = null; cardEl[i].style.zIndex = 275 + k; cardEl[i].classList.add('drag'); }); }
+  b.addEventListener('pointerdown', e => { if (busy || autoOn || R.scr !== 'play' || down) return; const [x, y] = pt(e), on = spread ? spreadAt(x, y) : 0; if (on < 0) return unspread();
+    down = { id: e.pointerId, x, y, h: spread ? { p: 't', c: spread.c, i: on } : hit(x, y), r: $('g').getBoundingClientRect() }; if (down.h && down.h.p === 't') hurry(down.h.c); if (down.h && down.h.p === 's' && !aim && R.E.stock.length) { down.deck = 1; down.t = setTimeout(dealOn, HOLD); } try { b.setPointerCapture(e.pointerId); } catch (_) {} });
+  b.addEventListener('pointermove', e => { if (!down || e.pointerId !== down.id) return; const [x, y] = pt(e, down.r);
+    const dx = x - down.x, dy = y - down.y;
+    if (!drag) { const h = down.h; if (aim || Math.hypot(dx, dy) < 7 || !h || h.p === 's' || h.p === 't' && h.i < 0) return; if (!cardsAt(h).length) return; clearTimeout(down.t); lift1(h); }
     drag.ids.forEach((i, k) => cardEl[i].style.transform = `translate(${drag.from[k][0] + dx}px,${drag.from[k][1] + dy}px)`); drag.dx = dx; drag.dy = dy; });
   const up = e => { if (!down || e.pointerId !== down.id) return; const { h, held, t, x, y } = down; down = null; clearTimeout(t); if (held) return;
     if (!drag) { if (e.type === 'pointerup') tap(h, x, y); return; }
@@ -1209,9 +1258,10 @@ function bindBoard() {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   $('g').addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });   // a long press mustn't bring up the phone's own menu
   addEventListener('blur', () => { if (down && !drag) { clearTimeout(down.t); down = null; } });
-  addEventListener('keydown', e => {   // H = hint, D = draw. One press, one draw: holding the key does nothing more
-    const k = e.key.toLowerCase(), f = k === 'h' ? doHint : k === 'd' ? doDraw : null;
-    if (!f || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || !R || $('play').hidden || !$('ov').hidden || busy || autoOn || drag || down || aim || R.scr !== 'play' || cleared()) return; e.preventDefault(); f();
+  if (KEYED) { const f = e => { ptr = e.pointerType === 'mouse' && e.type !== 'pointerleave' ? [...pt(e), !!e.target.closest('#hint'), !!e.target.closest('#board')] : null; keyTip(); }; ['pointermove', 'pointerup', 'pointerleave'].forEach(t => $('play').addEventListener(t, f)); }
+  addEventListener('keydown', e => {   // H = hint, D = draw, 1 2 3 = play the top card of a pile, counted from the left. One press, one draw: holding the key does nothing more
+    const k = e.key.toLowerCase(), n = npile(k), f = k === 'h' ? doHint : k === 'd' ? doDraw : n >= 0 ? () => { lastTap.t = 0; tap({ p: 'w', c: n }); } : null;
+    if (!f || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || !R || $('play').hidden || !$('ov').hidden || busy || autoOn || drag || down || aim || R.scr !== 'play' || cleared()) return; e.preventDefault(); unspread(); f();
   });
   const cn = (id, ic, right, f) => { $(id).innerHTML = `<svg viewBox="${right ? W - 52 : 0} 0 52 52" aria-hidden="true">${right ? corner(W, -1, ic) : corner(0, 1, ic)}</svg>`; $(id).onclick = f; };
   cn('c-pack', 'pack', false, () => { if (!busy && R.scr === 'play') R.st.length ? packMenu() : toast('No stickers yet. Buy some at the supply drop.'); }); cn('c-pause', 'pause', true, () => { if (!busy && R.scr === 'play') pauseMenu(); }); cn('t-set', 'gear', true, () => setMenu(title));
@@ -1253,7 +1303,7 @@ async function newDeck(f) {   // everything flies back to the deck, then the new
 function doStock() { const E = R.E; if (E.uses < 1) return; if (E.free) return toast('Drawing is already free'); if (!E.stock.length) return toast(E.waste.length ? 'Turn the deck over first' : 'The deck is empty'); hurry(); restock(); SND.deal(5); after(); toast('Free draws until you turn the deck over'); }
 function doScout(h) { if (h && h.p === 't') h = { p: 't', c: h.c, i: R.E.tab[h.c].u.length - 1 }; if (!canScout(h)) { layout(); return h && h.p === 't' && h.c === R.E.frozen ? toast('That column is frozen until you climb') : undefined; } $('toast').className = ''; hurry(); scout(h); SND.home(); after(); }
 function doDrop(c) {
-  if (!dropFrom(c)) { layout(); return toast(R.E.found[c].length > 12 ? 'That suit is already home' : 'Its next card is frozen until you climb'); }
+  if (!dropFrom(c)) { layout(); return toast('That suit is already home'); }
   $('toast').className = ''; hurry(); drop(c); SND.home(); after();
 }
 function iceSlide(a, b) {   // a sheet of ice leaves one column and settles over another
@@ -1294,6 +1344,9 @@ const DEAL1 = () => rigDeal([5, 25, 17, 11, 35, 47, 20], { 2: [3, 13] }, [14], 3
 const G5 = 17, S6 = 5, AH = 13, TWO = 14;   // the 5 of hearts, the 6 of spades, the ace and 2 of hearts
 
 const homeTwo = (s, d) => cardsAt(s)[0] === TWO && d.p === 'f', digLine = () => TUNE.digCost ? ` If there’s nothing left, it lets you trade <b>${TUNE.digCost} climbs</b> for a new deck.` : '';
+/* the same column twice: squeezed, then opened */
+const holdPic = () => { const l = [10, 22, 8, 20, 6], card = (id, x, y, c) => `<g class="${c}">${faceSVG(id).replace('<svg ', `<svg x="${x}" y="${y}" width="49" height="70" `)}</g>`, col = (x, y, s, c) => l.map((id, i) => card(id, x, y + i * s, i < 4 ? c : '')).join('');
+  return `<svg class="hpic" viewBox="0 0 230 172" aria-hidden="true">${col(28, 19, 16, 'cov tight')}<path d="M98 86h30m-9-9l9 9-9 9" fill="none" stroke="${FK.ink}" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>${col(152, 1, 25, 'cov')}<circle cx="60" cy="60" r="15" fill="${FK.gold}" fill-opacity=".55" stroke="${FK.ink}" stroke-width="2.500"/></svg>`; };
 const POINTS = () => matchMedia('(hover:hover) and (pointer:fine)').matches;   // a mouse, not a finger
 const STEPS_T = [
   { t: 'Welcome to K2', x: () => `You’re climbing the mountain in 8 stages, and something stands in your way at every step. Get to <b>${n0(R.E.target)} m</b> to fill this band and you’re past it.`, next: 1, at: () => bit(...G.at(.5, 55)) },
@@ -1316,6 +1369,7 @@ const STEPS_T = [
   { t: 'Check its rule', x: () => `These marks are the three parts of the stage. ${POINTS() ? 'Hover over' : 'Tap'} the <b>diamond</b> to see what the storm does.`, wait: () => `${POINTS() ? 'Hover over' : 'Tap'} the storm mark…`, hi: () => { const b = boxOf($('trk').lastElementChild); return [b]; }, at: () => boxOf($('trk').lastElementChild), low: 1, mark: 1, enter: () => { tut.open = 0; },
     until: () => { if (!tut.open && $('trk').lastElementChild.matches('.on,:hover,:focus-visible')) tut.open = performance.now(); return tut.open && performance.now() - tut.open > 2650; } },
   { t: 'Same cards', x: () => `${R.E.kept ? 'Your cards are just as you left them. One deck lasts the whole stage.' : 'One deck lasts the whole stage, but yours had run out, so here’s a new one.'} You do get 4 new climbs, and the price of drawing starts over.`, next: 1, near: 1, enter: () => { tut.open = 0; closeTips(); document.activeElement.blur(); }, hi: () => [[X(0) - 1, Y1 - 1, X(6) + CW - X(0) + 2, Math.max(...R.E.tab.map(t => t.y.length ? t.y[t.y.length - 1] + CH : Y1)) - Y1 + 2]], at: () => [X(0), Y1, X(6) + CW - X(0), 30] },
+  { t: 'Long columns', x: () => `When a column gets too long, its cards squeeze together. <b>Tap it</b> to open it up, then tap the card you want. The last card plays right away.${holdPic()}`, next: 1, near: 1, at: () => bit(195, Y1 + 40), flat: 1 },
   { t: 'Beat the storm', x: () => `Climb <b>${n0(R.E.target)} m</b> to get through. Drawing costs double here, so use the cards on the table first.`, at: () => bit(...G.at(.5, 55)), free: 1 },
 ];
 
@@ -1341,7 +1395,7 @@ function tutFrame() {
     const low = Math.max(...R.E.tab.map(t => t.y.length ? t.y[t.y.length - 1] + CH : Y1)), room = BAR.y - low, a = x.at(), up = a[1] < Y0 - 4; tut.h = h + H; tut.y = room > h + 20 ? BAR.y - h - (room - h) / 2 : up || x.low || x.near && room > h - 40 ? BAR.y - h - 12 : 10; }
   setTo(c, 'top', tut.y + 'px'); const y0 = tut.y, y1 = y0 + h, a = x.at(), into = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); let g = '';
   if (x.hi) g += x.hi().filter(Boolean).map(b => `<rect class="hl" x="${b[0] - 5}" y="${b[1] - 5}" width="${b[2] + 10}" height="${b[3] + 10}" rx="${b[2] < 60 && Math.abs(b[2] - b[3]) < 6 ? 40 : 9}"/>`).join('');
-  if (a && !tut.open) { const px = into(195, a[0], a[0] + a[2]), below = a[1] + a[3] / 2 > (y0 + y1) / 2, py = below ? a[1] - (a[2] ? 5 : 0) : a[1] + a[3] + (a[2] ? 5 : 0), cy = below ? y1 : y0, cx = into(px, 40, 350);
+  if (a && !tut.open && !x.flat) { const px = into(195, a[0], a[0] + a[2]), below = a[1] + a[3] / 2 > (y0 + y1) / 2, py = below ? a[1] - (a[2] ? 5 : 0) : a[1] + a[3] + (a[2] ? 5 : 0), cy = below ? y1 : y0, cx = into(px, 40, 350);
     if (Math.abs(py - cy) > 14 && below === py > cy) g += `<path class="o" d="M${cx} ${cy}L${px} ${py}"/><path class="i" d="M${cx} ${cy}L${px} ${py}"/><circle cx="${px}" cy="${py}" r="6"/>`; }
   if (l._g !== g || !l.innerHTML) { l._g = g; l.innerHTML = g; }
 }
@@ -1414,8 +1468,10 @@ function dayOver(t, won) {
   const { day } = today.cfg, score = dayScore(), M = today.meta, now = day === dayStart(), hist = { ...dayHist(M) }, best = Math.max(score, hist[day] || 0);
   if (R.scr !== 'over' && !META.dev) { if (best) hist[day] = best; const d = M.daily || {}; M.daily = now ? { day, score, best, hist } : { ...d, hist }; }
   M.best = Math.max(M.best, META.best); R.scr = 'over'; busy = false; save();   // the player's best single climb can still be beaten here, as in The Deep
-  const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
-  modal(t, `<div class="dsc"><small>DAILY SCORE</small><b>${n0(score)}</b><i>${now ? 'BEST TODAY' : 'BEST THAT DAY'} · ${n0(best)}</i></div>` + plate('THIS CLIMB', `<div class="sum">${row('Best single climb', n0(META.best) + ' m')}${row('Crystals', `${R.daily.cry} ${IC.K}`)}${row('Reached', STAGES[R.stage].n)}${row('Climbed in total', n0(R.metres) + ' m')}</div>`, 'ice'), { foot: btn('e-n', `${PI.exit} EXIT TO TITLE`, 'go'), over: `Daily climb · ${dayName(day, { month: 'short', day: 'numeric' })}` });
+  const how = won ? 'top' : 'lost';
+  modal(won ? 'You beat the storms!' : endName(how, t), (won ? '' : endLost(t)) + `<div class="dsc"><small>DAILY SCORE</small><b>${n0(score)}</b><i>${now ? 'BEST TODAY' : 'BEST THAT DAY'} · ${n0(best)}</i></div>`
+    + endBox(endTile('CRYSTALS', R.daily.cry) + endTile('CARDS HOME', n0(homed())) + endTile('STORMS', `${R.stage + (won ? 1 : 0)} / ${DAILY.stages}`)), { foot: btn('e-n', `${PI.exit} EXIT TO TITLE`, 'go'), over: `Daily climb · ${dayName(day, { month: 'short', day: 'numeric' })}` });
+  endLook(how);
   $('e-n').onclick = title;
 }
 
@@ -1633,7 +1689,7 @@ function wonNext() {   // after the rewards have landed (or straight away when t
 function higherMenu() {
   const s = STAGES[R.stage + 1];
   modal('Climb higher?', `<p class="lead">Next is <b>${s.n}</b>, ${n0(s.m)} m. If you fail up there you lose the crystals you’re carrying.</p>` + plate('HEAD DOWN', btn('dn', `KEEP ${IC.K} ${R.cry}`, 'go'), 'ice') + plate('KEEP GOING', btn('up', `CLIMB HIGHER ${AR('up')}`), 'warm'));
-  $('up').onclick = goShop; $('dn').onclick = () => { const st = STAGES[R.stage]; endRun('Safe and warm', `You turned back at ${st.n}, ${n0(st.m)} m.`, bank()); };
+  $('up').onclick = goShop; $('dn').onclick = () => endRun('down', bank());
 }
 function goShop() { R.scr = 'shop'; rollShop(); stockRefill(); save(); shopMenu(); }
 /* a board the hint found dead goes along to the next obstacle, so the supply drop says so, and always has a Refill if the role could use one */
@@ -1677,13 +1733,13 @@ const PI = { ach: `<svg viewBox="0 0 24 24"><path d="M6.500 5H2.500Q2.500 11 7.5
 const pbtn = (id, ic, t) => `<button class="btn pi" id="${id}"><span class="tile">${PI[ic]}</span><span class="pt">${t}</span></button>`;
 function pauseMenu() {
   if (tut) { modal('Paused', `<div class="list">${pbtn('p-exit', 'exit', 'LEAVE TUTORIAL')}</div>`, { close: () => { shut(); refresh(); } }); $('p-exit').onclick = title; return; }
-  if (today) { modal('Paused', `<div class="list">${pbtn('p-set', 'set', 'SETTINGS')}${pbtn('p-end', 'end', 'ABANDON CLIMB')}</div>`, { close: () => { shut(); refresh(); } }); $('p-set').onclick = () => setMenu(pauseMenu); $('p-end').onclick = e => twoTap(e.currentTarget, 'TAP AGAIN TO ABANDON', () => lose('You turned back')); return; }   // never saved, so it can only be finished or abandoned
+  if (today) { modal('Paused', `<div class="list">${pbtn('p-set', 'set', 'SETTINGS')}${pbtn('p-end', 'end', 'ABANDON CLIMB')}</div>`, { close: () => { shut(); refresh(); } }); $('p-set').onclick = () => setMenu(pauseMenu); $('p-end').onclick = e => twoTap(e.currentTarget, 'TAP AGAIN TO ABANDON', () => lose(TURNED)); return; }   // never saved, so it can only be finished or abandoned
   modal('Paused', `<div class="list">${pbtn('p-lab', 'lab', 'CRYSTAL LAB')}${pbtn('p-ach', 'ach', 'ACHIEVEMENTS')}<hr>${pbtn('p-set', 'set', 'SETTINGS')}${pbtn('p-exit', 'exit', 'EXIT TO TITLE')}${pbtn('p-end', 'end', 'ABANDON CLIMB')}</div>`, { close: () => { shut(); refresh(); } });
   $('p-lab').onclick = () => labMenu(pauseMenu); $('p-set').onclick = () => setMenu(pauseMenu); $('p-ach').onclick = () => achMenu(pauseMenu); $('p-exit').onclick = title;
-  $('p-end').onclick = e => twoTap(e.currentTarget, R.cry ? `TAP AGAIN: LOSE ${IC.K} ${R.cry}` : 'TAP AGAIN TO ABANDON', () => lose('You turned back'));
+  $('p-end').onclick = e => twoTap(e.currentTarget, R.cry ? `TAP AGAIN: LOSE ${IC.K} ${R.cry}` : 'TAP AGAIN TO ABANDON', () => lose(TURNED));
 }
-function lose(why) { if (tut) return tutLost(); if (today) return dayOver(why, false); const c = R.cry; R.cry = 0; endRun(why, `The mountain wins this time, at ${STAGES[R.stage].n}, ${n0(STAGES[R.stage].m)} m.${c ? ` You lost ${IC.K} ${c}.` : ''}`, 0); }
-function summit() { META.summits++; endRun('The summit!', 'You’re standing on top of K2, 8,611 m. Nothing left up here but sky.', bank()); }
+function lose(why) { if (tut) return tutLost(); if (today) return dayOver(why, false); const c = R.cry; R.cry = 0; endRun('lost', c, why); }
+function summit() { META.summits++; endRun('top', bank()); }
 /* ---- achievements: same as The Deep's. Icons first, a tap opens the details at the bottom, records underneath */
 const achIcon = a => `<svg viewBox="0 0 24 24">${pixIcon(a.st, 12, 12, 24)}</svg>`;
 function achMenu(back) {
@@ -1703,12 +1759,23 @@ function achWon(id, back) {   // the unlock pop-up, opened from the gold banner 
   modal('Achievement unlocked', `<div class="srow as won"><i class="got">${achIcon(a)}</i><div><h3>${a.n}</h3><p>${a.how}</p></div></div><p class="lead">You earned a new deck</p><h3 class="setn">${a.set}</h3><div class="wfan">${[23, 24, 25].map(c => faceSVG(c, id)).join('')}</div>${btn('a-eq', 'EQUIP NOW', 'go')}${btn('a-no', 'CLOSE')}`);
   $('a-eq').onclick = () => { META.deck = id; faces(); done(); toast(`${a.set} equipped`); }; $('a-no').onclick = done;
 }
-function endRun(t, p, got) {
-  if (R.scr !== 'over') { if (got) SND.prize(); else SND.lose(); }
-  R.scr = 'over'; busy = false; judge(got); save(); const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
+/* ---- the end of a climb, laid out like The Deep's. how = 'top' (gold), 'down' (blue) or 'lost' (red) */
+const endTitle = { top: 'You reached the top!', down: 'Safely down', lost: 'Lost on the mountain' };
+const endTile = (k, v) => `<div class="et"><small>${k}</small><b${String(v).length > 9 ? ' class="sm"' : ''}>${v}</b></div>`;
+const TURNED = 'You turned back', endName = (how, why) => why === TURNED ? why : endTitle[how];
+const endLost = why => `<p class="lead">${why === 'No moves left' ? 'No moves left. ' : ''}<b>${foeName()}</b> held on with ${n0(Math.max(1, R.E.target - R.E.m))} m to go at ${STAGES[R.stage].n}.</p>`;
+const endBox = tiles => { const o = R.top; return plate('THIS CLIMB', `<div class="eg"><div class="eb"><small>BEST CLIMB</small><b>${o ? n0(o.m) + ' m' : 'No climbs made'}</b>${o ? `<i><span class="cS">${n0(o.s)}</span>${IC.S}<em>×</em><span class="cR">${n0(o.r)}</span>${IC.R}</i>` : ''}</div>${tiles}</div>`, 'ice'); };
+const endLook = how => { const p = $('ov').firstChild; p.classList.add('end', how); };
+const homed = () => (R.homed || 0) + (R.E.home || 0);
+/* got = crystals kept, or lost */
+function endRun(how, got, why) {
+  const lost = how === 'lost', t = endName(how, why); if (R.scr !== 'over') { if (lost) SND.lose(); else SND.prize(); }
+  R.scr = 'over'; busy = false; judge(lost ? 0 : got); save(); const pill = (k, n, c = '') => `<span class="ep ${c}"><small>${k}</small>${IC.K}${n}</span>`, again = () => endRun(how, got, why);
   const won = R.won || [], next = won.find(x => META.achNew.includes(x)) || won[0], na = ACHS.find(x => x.id === next);
-  modal(t, `<p class="lead">${p}</p>${na ? `<button class="aban ${META.achNew.includes(next) ? '' : 'seen'}" id="e-a"><i>${achIcon(na)}</i><span><b>ACHIEVEMENT UNLOCKED</b>${na.n}${won.length > 1 ? ` +${won.length - 1} more` : ''} · tap to see</span></button>` : ''}<div class="sum">${got ? row('Crystals kept', `+${got} ${IC.K}`) : ''}${row('Climbed this run', n0(R.metres) + ' m')}${row('Best single climb', n0(META.best) + ' m')}</div>`, { foot: btn('e-l', `${IC.K} LAB`) + btn('e-n', 'RETURN TO TITLE', 'go') });
-  if (na) $('e-a').onclick = () => achWon(next, () => endRun(t, p, got)); $('e-l').onclick = () => labMenu(() => endRun(t, p, got)); $('e-n').onclick = title;
+  modal(t, (lost ? endLost(why) : '') + `<div class="eps">${lost ? got ? pill('LOST', got, 'gone') : '' : pill('KEPT', '+' + got, 'kept')}${pill('TOTAL', n0(META.crystals))}</div>`
+    + endBox(endTile('CLIMBED', n0(R.metres) + ' m') + endTile('CARDS HOME', n0(homed())) + endTile('PASSED', R.stage * 3 + (lost ? R.bi : 3)))
+    + (na ? `<button class="aban ${META.achNew.includes(next) ? '' : 'seen'}" id="e-a"><i>${achIcon(na)}</i><span><b>ACHIEVEMENT UNLOCKED</b>${na.n}${won.length > 1 ? ` +${won.length - 1} more` : ''} · tap to see</span></button>` : ''), { foot: btn('e-l', `${IC.K} LAB`) + btn('e-n', `${PI.exit} EXIT TO TITLE`, 'go') });
+  endLook(how); if (na) $('e-a').onclick = () => achWon(next, again); $('e-l').onclick = () => labMenu(again); $('e-n').onclick = title;
 }
 
 /* ---- crystal lab: same layout as The Deep's Pearl lab. rows scroll sideways, a tap opens the sheet at the bottom */
