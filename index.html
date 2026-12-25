@@ -135,7 +135,7 @@ textarea,input[type=text]{display:block;width:100%;padding:9px 11px;border:2.5px
 #t-day.new{animation:dday 2.4s ease-in-out infinite}@keyframes dday{50%{filter:drop-shadow(0 0 9px rgba(246,198,103,.85))}}@media(prefers-reduced-motion:reduce){#t-day.new{animation:none}}
 .btn.gold{background:var(--gold);box-shadow:0 0 0 2px var(--gold),inset 0 -3px 0 rgba(20,32,44,.22);min-height:56px;font-size:22px}h2 small{display:block;margin-bottom:1px;font-size:14px;line-height:1;letter-spacing:.8px;text-transform:uppercase;color:var(--gold)}h2:has(small){text-align:center;line-height:1}
 .dt{margin:0 0 12px;text-align:center;font-size:19px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:#54697A}.dt.dev{cursor:pointer}
-.ds{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}.dc{min-width:0;padding:6px 0 5px;border:2.5px solid var(--ink);border-radius:9px;background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer;font-family:inherit}.dc span,.dc i{display:block;font-style:normal;font-size:13px;font-weight:700;line-height:1;color:#54697A;text-transform:uppercase}.dc i{height:13px;color:var(--ink)}.dc b{display:block;font-size:22px;font-weight:800;line-height:1.15}.dc.on{background:var(--ice)}.dc.on span{color:var(--ink)}.dc:focus-visible,.dbq:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}.dc{min-width:0;padding:6px 0 5px;border:2.5px solid var(--ink);border-radius:9px;background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer;font-family:inherit}.dc span,.dc i{display:block;font-style:normal;font-size:13px;font-weight:700;line-height:1;color:#54697A;text-transform:uppercase}.dc i{height:13px;color:var(--ink)}.dc b{display:block;font-size:22px;font-weight:800;line-height:1.15}.dc.on{background:var(--ice)}.dc.on span{color:var(--ink)}.dc:focus-visible,.dbq:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .dbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:8px}.dbq{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 3px 10px;border:2.5px solid var(--ink);border-radius:9px;background:#fff;color:var(--ink);font-family:inherit;cursor:pointer}.dbq .tag{padding:1px 8px;border-width:2px;border-radius:5px;font-size:14px;background:var(--bone)}.dbq>i,.dpo{display:block;width:56px;height:56px;border:2.5px solid var(--ink);border-radius:50%;overflow:hidden}.dbq i svg,.dpo svg{display:block;width:100%;height:100%}.dbq b{font-size:18px;font-weight:800;line-height:1.05;white-space:nowrap}.dbq.pick{box-shadow:0 0 0 3px var(--ice),0 0 0 5px var(--ink)}.dbq b .ic{height:18px;width:auto;vertical-align:-3px}.dpo{flex:none;width:62px;height:62px}
 .hrow.mid{justify-content:safe center}.dro{display:flex;align-items:center;gap:13px}.dro .skb{flex:none}.dro p{margin:0}
 .dgr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dti{padding:8px 6px 7px;border:2.5px solid var(--ink);border-radius:9px;background:#fff;text-align:center}.dti span{display:block;font-size:14px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#54697A}.dti b{display:block;font-size:26px;font-weight:800;line-height:1.05}
@@ -167,6 +167,10 @@ textarea,input[type=text]{display:block;width:100%;padding:9px 11px;border:2.5px
 /* a squeezed column, tapped: it opens over the dimmed board */
 #dim{position:absolute;left:-2000px;right:-2000px;top:-200px;margin-top:0;background:rgba(8,14,20,.62);z-index:500;opacity:0;visibility:hidden;transition:opacity .15s}#dim.on{opacity:1;visibility:visible}
 .hpic{display:block;width:170px;margin:8px auto 0}
+
+/* enough to pass: the climb button turns gold */
+#climb.enough{border-color:var(--gold);box-shadow:0 0 0 3px rgba(246,198,103,.35),0 0 18px 3px rgba(246,198,103,.55);animation:lit .45s ease-out}#climb.enough #cb{border-top-color:var(--gold)}#climb.enough #ticks u.on,#climb.enough.off #ticks u.on{background-color:var(--gold)}#climb.enough #cb b{color:var(--bone)}@keyframes lit{40%{transform:scale(1.07)}}
+#dv-copy{margin-top:12px}
 </style></head><body>
 <canvas id="grain" width="160" height="160" hidden></canvas><div id="defs"></div>
 <div id="g">
@@ -256,7 +260,7 @@ const STICKERS = [
   { id: 'sled', n: 'Sled', cat: 'econ', p: 8, d: '-{15|30}% supply costs' },
   { id: 'cashbox', n: 'Cash Box', cat: 'econ', p: 9, d: '+{1|2} ⟦C⟧ for every 8 you hold after an encounter' },
   { id: 'tent', n: 'Tent', cat: 'rule', p: 9, d: 'A Queen can fill an empty column too', d2: 'Any card can fill an empty column' },
-  { id: 'binos', n: 'Binoculars', cat: 'rule', p: 7, d: 'See the next face-down card in each column' },
+  { id: 'binos', n: 'Binoculars', cat: 'rule', p: 7, d: 'See the next face-down card in each column', d2: 'See the next two face-down cards in each column' },
   { id: 'radio', n: 'Radio', cat: 'rule', p: 12, d: '+{1|2} climb{|s} in storms' },
   { id: 'ladder', n: 'Ladder', cat: 'rule', p: 14, d: 'Stack any suit onto a 10, J, Q or K', d2: 'Stack cards on any suit' },
   { id: 'skis', n: 'Skis', cat: 'rule', p: 12, d: 'Drawing costs {1|1} fewer ⟦R⟧', d2: 'Drawing costs {1|1} ⟦S⟧ and {1|1} ⟦R⟧ less' },
@@ -586,9 +590,15 @@ function options() {
     l.push({ s, d, idle: s.p === 't' && d.p === 't' && !(s.i === 0 && E.tab[s.c].d.length) }); } }
   if (canDraw()) l.push({ draw: 1 }); if (tally().total) l.push({ climb: 1 }); return l;
 }
+/* part of a column that can step aside so the card under it goes home at once. Without this the look ahead thinks such a move is now or never, and hints at it long before it does anything */
+function stepAside() {
+  const E = R.E;
+  for (let c = 0; c < 7; c++) for (let u = E.tab[c].u, i = 1; i < u.length; i++) { if (E.found[suitOf(u[i - 1])].length !== rank(u[i - 1]) - 1) continue; const s = { p: 't', c, i }, d = cardsAt(s).length && places(s).find(d => d.p === 't' && E.tab[d.c].u.length); if (d) return [s, d]; }
+  return null;
+}
 function plainMove() {   // what a sensible, quick player would do
   const E = R.E, t = tally(); if (E.m + t.total >= E.target || cleared()) return { climb: 1 };
-  const m = easyMove(); if (m) return { s: m[0], d: m[1] };
+  const m = easyMove() || stepAside(); if (m) return { s: m[0], d: m[1] };
   if (!canDraw() || dry()) return t.total ? { climb: 1 } : null;
   return { draw: 1 };   // keep building: one big climb is worth far more than a few small ones, even while draws eat into it (bots win 80% this way, 50% banking before each new trip)
 }
@@ -611,7 +621,7 @@ function* think(ms = 300) {
   if (!E.seen) { const g = lookOn(false, true); let x, spent = 0; while (spent < ms) { const t = performance.now(); x = g.next(); spent += performance.now() - t; if (x.done) break; yield; } if (x.done && !x.value) return { stuck: 1 }; }   // cards left to draw, but none of them would help
   if (o.length < 2) return o[0] || null;
   const plain = plainMove(), p = Math.max(0, plain ? o.findIndex(x => sameAct(x, plain)) : 0);
-  const R0 = R, ev = EV, best = META.best, { undo, ...rest } = R, base = JSON.stringify({ ...rest, test: 1, undo: [] }), seenStock = E.seen, known = kOf('binos') ? 1 : 0, sum = o.map(() => 0), sq = o.map(() => 0);
+  const R0 = R, ev = EV, best = META.best, { undo, ...rest } = R, base = JSON.stringify({ ...rest, test: 1, undo: [] }), seenStock = E.seen, known = kOf('binos'), sum = o.map(() => 0), sq = o.map(() => 0);
   let n = 0, spent = 0, from = performance.now(); const rest1 = function* () { if (performance.now() - from < 5) return; spent += performance.now() - from; const mine = EV; R = R0; EV = ev; META.best = best; yield; EV = mine; from = performance.now(); };
   EV = [];
   while (n < 12 || n < 200 && spent < ms) {
@@ -636,14 +646,27 @@ const itemOf = id => ITEMS.find(x => x.id === id);
 const priceOf = id => Math.max(1, Math.round((ST[id] || itemOf(id)).p * (1 - .15 * kOf('sled'))));
 const soloKey = () => R.stage * 3 + R.bi;   // which supply drop this is. 0 = the first of a climb, which never has a permit
 const soloOk = () => STICKERS.some(s => !R.st.includes(s.id));
-function rollShop(re) { const old = R.shop || [], l = shuffle(STICKERS.filter(s => !R.st.includes(s.id) && !(re && R.shop && R.shop.includes(s.id)))); R.shop = l.slice(0, lab('shop')).map(s => s.id);
+const permitOk = () => soloKey() > 0 && R.solod !== soloKey() && soloOk();   // at most one go per supply drop
+const canHold = id => isShiny(id) || slotsUsed() < lab('slots');
+function rollShop(re) { const old = R.shop || [], l = shuffle(STICKERS.filter(s => !R.st.includes(s.id) && !(re && R.shop && R.shop.includes(s.id)))); 
+  const fits = l.filter(s => canHold(s.id)); R.shop = Array.from({ length: lab('shop') }, (_, i) => fits[i] ? fits[i].id : null);   // no free slot: only stickers that don't need one. The empty spots go to consumables
   // consumables take sticker spots, but one sticker always stays. The first is always there: one the player can pay for if there is one, and most often the Refill
   const ok = ITEMS.filter(x => x.ok()), fresh = ok.filter(x => !(re && old.includes(x.id))), pay = l => l.filter(x => priceOf(x.id) <= R.money), low = shuffle(ok.slice()).sort((a, b) => a.p - b.p).slice(0, 1);
-  const pool = [pay(fresh), pay(ok), low].find(l => l.length), free = shuffle(R.shop.map((x, i) => i)), first = pick(pool.flatMap(x => Array(x.id === 'refill' ? 12 : 1).fill(x.id))); R.shop[free.pop()] = first;
-  if (free.length > 1 && !(re && old.includes('permit')) && R.solod !== soloKey() && soloKey() && soloOk() && Math.random() < SOLO.chance) R.shop[free.pop()] = 'permit';   // at most one go per supply drop
-  while (free.length > 1) { const i = free.pop(), l2 = fresh.filter(x => !R.shop.includes(x.id)); if (l2.length && Math.random() < .16) R.shop[i] = pick(l2).id; }
+  const pool = [pay(fresh), pay(ok), low].find(l => l.length), free = shuffle(R.shop.map((x, i) => i)).sort((a, b) => !R.shop[a] - !R.shop[b]), first = pick(pool.flatMap(x => Array(x.id === 'refill' ? 12 : 1).fill(x.id))); R.shop[free.pop()] = first;
+  if (free.length > 1 && !(re && old.includes('permit')) && permitOk() && Math.random() < SOLO.chance) R.shop[free.pop()] = 'permit';   // at most one go per supply drop
+  while (free.length > 1) { const i = free.pop(), l2 = fresh.filter(x => !R.shop.includes(x.id)); if (l2.length && R.shop[i] && Math.random() < .16) R.shop[i] = pick(l2).id; }
+  if (R.shop.includes(null)) {   // the Helicopter first: it's the way to make room
+    const pm = permitOk() ? [itemOf('permit')] : [], more = [...shuffle([...fresh, ...pm.filter(() => !(re && old.includes('permit')))]).sort((a, b) => (b.id === 'heli') - (a.id === 'heli')), ...shuffle([...ok, ...pm])];
+    for (const x of more) { const i = R.shop.indexOf(null); if (i >= 0 && !R.shop.includes(x.id)) R.shop[i] = x.id; }
+  }
+  R.shop.push(...l.filter(s => !canHold(s.id)).slice(0, 2).map(s => s.id));   // kept out of sight until a slot is free
 }
-function buy(id) { const p = priceOf(id); if (R.money < p || !isShiny(id) && slotsUsed() >= lab('slots')) return false; R.money -= p; R.st.push(id); R.shop = R.shop.map(x => x === id ? null : x); if (!META.bought.includes(id)) META.bought.push(id); return true; }
+/* slots filled up with stickers still on offer: items take their places, so the drop never looks empty. Spots you bought from stay sold */
+function topUp() {
+  const n = lab('shop') - R.shop.filter(id => !id || itemOf(id) || canHold(id)).length; if (n < 1 || !R.shop.some(id => ST[id] && !canHold(id))) return false;
+  const l = shuffle(ITEMS.filter(x => (x.id === 'permit' ? permitOk() : x.ok()) && !R.shop.includes(x.id))).sort((a, b) => (b.id === 'heli') - (a.id === 'heli')).slice(0, n).map(x => x.id); R.shop.push(...l); return l.length > 0;
+}
+function buy(id) { const p = priceOf(id); if (R.money < p || !canHold(id)) return false; R.money -= p; R.st.push(id); R.shop = R.shop.map(x => x === id ? null : x); if (!META.bought.includes(id)) META.bought.push(id); return true; }
 function buyItem(id) {   // the Helicopter is paid for once a sticker has been chosen
   const p = priceOf(id); if (R.money < p) return false; R.money -= p; R.shop = R.shop.map(x => x === id ? null : x);
   giveItem(id); return true;
@@ -921,7 +944,7 @@ const MUS = (() => {
 })();
 
 /* THE PEAK · the play screen: layout, cards, taps and drags */
-const $ = id => document.getElementById(id); let H = 844, SC = 1, G = null, Y0 = 0, Y1 = 0, BY = 0, BAR = null, PS = [0, 0], PW = [[0, 0]], sel = null, hint = null, aim = false, away = null, busy = false, shown = { m: 0, a: 0 };
+const $ = id => document.getElementById(id); let H = 844, SC = 1, G = null, Y0 = 0, Y1 = 0, BY = 0, BAR = null, PS = [0, 0], PW = [[0, 0]], sel = null, hint = null, aim = false, lastHint = null, away = null, busy = false, shown = { m: 0, a: 0 };
 const SLOTS = [.72, .652, .588, .412, .348, .28, .79, .21, .855, .145, .5, .9, .1];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cardEl = [];
@@ -1052,7 +1075,7 @@ function place(e, x, y, z, ms = 240) {
 }
 /* how far apart a column's cards sit. Only a column that's too long is squeezed: first its face-down cards, then the covered ones go down to a strip with just rank and suit */
 const STRIP = 16, colFit = t => {
-  const k = t.u.length - 1, room = BY - 10 - Y1 - CH, dh = n => t.d.length * n + (kOf('binos') && t.d.length ? 12 : 0); if (k < 1 || dh(8) + 25 * k <= room) return { dn: 8, uu: 25 };
+  const k = t.u.length - 1, room = BY - 10 - Y1 - CH, dh = n => t.d.length * n + 12 * Math.min(kOf('binos'), t.d.length); if (k < 1 || dh(8) + 25 * k <= room) return { dn: 8, uu: 25 };
   return dh(3.2) + 25 * k <= room ? { dn: 3.2, uu: 25 } : { dn: 3.2, uu: Math.min(STRIP, (room - dh(3.2)) / k), tight: true };
 };
 /* tapping a covered card in a squeezed column opens the whole column over the dimmed board. Its uncovered card is played straight away as always */
@@ -1070,8 +1093,8 @@ function layout() {
   E.found.forEach((f, c) => f.forEach((id, i) => put(id, X(c), Y0, i + 1, true, { hide: i < f.length - 2, home: 1 })));
   const ahead = E.early.filter(id => !E.found[suitOf(id)].includes(id)); ahead.forEach(id => put(id, X(suitOf(id)), Y0, 0, true, { early: 1, home: 1 }));
   E.tab.forEach((t, c) => {
-    let y = Y1, z = 1; const bin = kOf('binos') && t.d.length, k = t.u.length - 1, { dn, uu: step, tight } = colFit(t), wide = spread && spread.c === c; let uu = step; t.y = [];
-    t.d.forEach((id, i) => { const pk = bin && i === t.d.length - 1; put(id, X(c), y, z++, false, { clip: gives && i === t.d.length - 1 && !!drag && t.u.every(u => drag.ids.includes(u)), peek: pk, cov: pk, tight: pk, ice: E.frozen === c }); y += pk ? dn + 12 : dn; });
+    let y = Y1, z = 1; const seen = t.d.length - kOf('binos'), k = t.u.length - 1, { dn, uu: step, tight } = colFit(t), wide = spread && spread.c === c; let uu = step; t.y = [];
+    t.d.forEach((id, i) => { const pk = i >= seen; put(id, X(c), y, z++, false, { clip: gives && i === t.d.length - 1 && !!drag && t.u.every(u => drag.ids.includes(u)), peek: pk, cov: pk, tight: pk, ice: E.frozen === c }); y += pk ? dn + 12 : dn; });
     if (wide) { uu = Math.min(27, (BY - 10 - CH - 60) / k); y = Math.min(y, BY - 10 - CH - uu * k); z = 600; }
     const top = drag ? t.u.filter(id => !drag.ids.includes(id)).length - 1 : k;   // lifting cards off uncovers the one below straight away
     t.u.forEach((id, i) => { const b = back(id); put(id, X(c), y, z++, !b, { clip: b && b.clip, peek: b && kOf('binos') && !b.clip, cov: i < top, last: i === k, tight: tight && !wide && i < k && i !== top && !(drag && drag.open && i > top), snow: E.boss === 'whiteout' && i < k, ice: E.frozen === c }); t.y.push(y); y += uu; });
@@ -1091,9 +1114,10 @@ function pill() {
   const rl = calm ? 0 : Math.max(0, Math.min(E.rope - 1, clipLag())); E.rope -= rl; const rNow = tally().r; E.rope += rl;   // nor clips: each one counts as it arrives
   const S = short(now + w.s, 1e5), P = short(rNow + w.r, 1e4), L = (S + P).length, fs = L > 9 ? 19 : L > 7 ? 23 : L > 5 ? 26 : 29;
   $('pS').textContent = S; $('pR').textContent = P; $('pS').style.fontSize = $('pR').style.fontSize = fs + 'px';
-  $('climb').className = ((o.total || cleared()) && !autoOn && !hold ? '' : 'off') + (hint && hint.climb ? ' hinted' : '');
+  const enough = !hold && E.climbs > 0 && now * rNow > 0 && E.m + now * rNow >= E.target;   // gold: climbing now would do it. Goes by the numbers showing, so it lights up as they land
+  $('climb').className = ((o.total || cleared()) && !autoOn && !hold ? '' : 'off') + (enough ? ' enough' : '') + (hint && hint.climb ? ' hinted' : '');
   $('ticks').innerHTML = Array.from({ length: E.maxClimbs }, (_, i) => `<u class="${i < (hold ? hold.left : E.climbs) ? 'on' : ''}"></u>`).join('');   // the strip is a gauge: one section per climb, dark once used
-  $('climb').setAttribute('aria-label', `Climb: ${o.s} Steps times ${o.r} Clips is ${o.total} metres. ${E.climbs} climbs left`);
+  $('climb').setAttribute('aria-label', `Climb: ${o.s} Steps times ${o.r} Clips is ${o.total} metres${enough ? ', enough to pass' : ''}. ${E.climbs} climbs left`);
   $('un').textContent = E.uses; const lock = autoOn || cleared(), u = R.undo[R.undo.length - 1]; $('climb').disabled = autoOn; $('hint').disabled = lock;
   $('skill').disabled = lock || (R.role === 'sherpa' ? !u || u[0] && !E.uses : E.uses < 1); $('skill').setAttribute('aria-label', `${role().act.toLowerCase()}, ${E.uses} left`);
 }
@@ -1169,7 +1193,7 @@ function flush() {   // show what the last move earned
 const bump = id => { const e = $('st-' + id); if (e) { e.classList.remove('bump'); void e.getBoundingClientRect(); e.classList.add('bump'); } };
 let toastT = 0; function toast(t, ms = 2600) { $('toast').innerHTML = t; $('toast').className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => $('toast').className = '', ms); }
 /* ---- what a tap or drag does */
-function after() { R.deadNext = 0; spread = null; keyTip(); if (tut) tutDid('move'); sel = null; hint = null; aim = false; refresh(); flush(); save(); stuck(); }
+function after() { R.deadNext = 0; spread = null; keyTip(); if (tut) tutDid('move'); sel = null; hint = lastHint = null; aim = false; refresh(); flush(); save(); stuck(); }
 function doMove(s, d) { if (canGo(s, d) && !tutOk('move', s, d)) return false; if (move(s, d)) { if (d.p === 'f') SND.home(); else SND.card(); after(); return true; } return false; }
 function doDraw() { if (!tutOk('draw')) return; const n0s = R.E.stock.length, r = draw(); if (!r) { sel = null; layout(); toast('The deck is empty'); return; } if (r === 'turn') SND.deal(6); else SND.draw();
   if (r === 'draw') R.E.waste.slice(-Math.min(npiles(), n0s)).forEach((c, i) => { const e = cardEl[c]; e.style.transitionDelay = i * 70 + 'ms'; e._ms = 240 + i * 70; setTimeout(() => { e.style.transitionDelay = ''; e._ms = 0; }, 420); });   // dealt out one after the other
@@ -1274,7 +1298,7 @@ function sayHint() {
 function doHint() {
   if (busy || autoOn || R.scr !== 'play') return; if (!tutOk('hint')) return; if (dead === R.E) return outOfMoves(); if (hint) return sayHint(); hurry();
   busy = true; sel = null; aim = false; layout(); $('hint').classList.add('think');
-  const E = R.E, g = think(), done = h => { clearTimeout(slow); $('toast').className = ''; hint = h.stuck ? null : h; busy = false; $('hint').classList.remove('think');
+  const E = R.E, g = think(), done = h => { clearTimeout(slow); $('toast').className = ''; hint = h.stuck ? null : h; lastHint = h; busy = false; $('hint').classList.remove('think');
     if (h.stuck) { if (roleHelps()) return toast(`No moves left. Try your ${role().act.toLowerCase()} button`); dead = E; return outOfMoves(); } save(); layout(); pill(); SND.hint(); sayHint(); };
   const slow = setTimeout(() => toast('Looking for a way through…', 20000), 700);
   const go = () => { if (R.E !== E || $('play').hidden) { clearTimeout(slow); busy = false; $('hint').classList.remove('think'); return; } const t = performance.now(); let x; do x = g.next(); while (!x.done && performance.now() - t < 9); x.done ? done(x.value || { stuck: 1 }) : requestAnimationFrame(() => setTimeout(go)); };   // a few ms per frame, so nothing on screen stops
@@ -1362,7 +1386,7 @@ const STEPS_T = [
   { t: 'Score it twice', x: () => `The 2 came back, but you kept its Steps. Send it home again! You have <b>${R.E.uses} undos</b> left, and they have to last the whole climb.`, wait: 'Send the 2 home again…', hi: () => [cardBox(TWO)], at: () => cardBox(TWO), move: homeTwo, until: () => R.E.found[1].length > 1 && !steps.length },
   { t: 'Steps × Clips', x: () => { const o = tally(); return `Your climb is worth <b>${o.s} Steps</b> times <b>${o.r} Clips</b>. That’s ${o.total} metres. Press <b>CLIMB</b> to bank them.`; }, wait: 'Press Climb…', hi: () => [climbBox()], at: climbBox, climb: 1, hide: 'climb', until: () => R.E.made > 0 && !busy },
   { t: 'Four climbs', x: () => `You get <b>4 climbs</b>, and Steps and Clips start over after each one. A few big climbs beat lots of little ones, so build them up first.`, next: 1, hi: () => [climbBox()], at: climbBox },
-  { t: 'Finish the climb', x: () => `<b>${n0(Math.max(0, R.E.target - R.E.m))} m</b> to go. Reveal cards and send them home, then <b>CLIMB</b> when it’s worth it. Jacks, Queens and Kings sent home add a Clip too.`, at: () => bit(...G.at(.5, 55)), free: 1 },
+  { t: 'Finish the climb', x: () => `<b>${n0(Math.max(0, R.E.target - R.E.m))} m</b> to go. Reveal cards and send them home, then <b>CLIMB</b>. The button turns gold when you have enough. Jacks, Queens and Kings sent home add a Clip too.`, at: () => bit(...G.at(.5, 55)), free: 1 },
   { shop: 1, t: 'Supply drop', x: () => `Getting past pays <b>coins</b> ${IC.C}, plus 1 for each climb you didn’t use. Spend them here on stickers.`, next: 1 },
   { shop: 1, t: 'Stickers', x: () => 'They stick to your goggles and help until the climb is over. <b>ONE USE</b> items work just once. Buy something, then tap <b>CONTINUE</b>.', wait: 'Tap Continue when you’re done…', buy: 1 },
   { t: 'A storm!', x: () => `Each stage has two obstacles, then a <b>storm</b>. We’ve skipped ahead to it. Storms are harder, they pay <b>crystals</b> ${IC.K}, and each one has a rule that works against you.`, next: 1, at: () => bit(195, G.CY) },
@@ -1482,7 +1506,7 @@ function dailyMenu(back = title) {
   const now = dayStart(), day = now + dayView * DAY, c = dayCfg(day), h = dayHist(), D = META.daily || {}, past = day < now, done = past ? h[day] > 0 : dayPlayed(), r = roleOf(c.role), tile = (k, v) => `<div class="dti"><span>${k}</span><b>${v}</b></div>`;
   const strip = [-6, -5, -4, -3, -2, -1, 0].map(o => { const d = now + o * DAY; return `<button class="dc ${o === dayView ? 'on' : ''}" data-o="${o}" aria-label="${dayName(d, { weekday: 'long', month: 'long', day: 'numeric' })}"><span>${o ? dayName(d, { weekday: 'short' }) : 'Today'}</span><b>${new Date(d * 1000).getUTCDate()}</b><i>${h[d] ? n0(h[d]) : ''}</i></button>`; }).join('');
   const cards = c.shiny.slice().sort((a, b) => a - b).map(k => `<span class="ch ${isRed(k) ? 'red' : ''}">${rkN(k)}${suitIc(suitOf(k))}</span>`).join('');
-  modal('Daily Climb', `<div class="dt" id="d-dt">${dayName(day, { weekday: 'long', month: 'long', day: 'numeric' })}</div><div class="ds">${strip}</div>`
+  modal('Daily Climb', `<div class="dt" id="d-dt">${dayName(day, { weekday: 'long', month: 'long', day: 'numeric' })}</div><div class="days">${strip}</div>`
     + plate('STORMS', `<div class="dbs">${c.storms.map((id, i) => `<button class="dbq" data-w="${i}" aria-label="${n0(STAGES[i].m)} metres: ${bossOf(id).n}"><span class="tag">${n0(STAGES[i].m)} M</span><i>${stormPic(id)}</i><b>${SHORT[id]}</b></button>`).join('')}</div>`)
     + plate('STICKERS', `<div class="hrow mid">${c.st.map(id => `<button class="gch" data-s="${id}" aria-label="${ST[id].n}${c.shinySt.includes(id) ? ', shiny' : ''}">${stickSVG(id, c.shinySt.includes(id))}</button>`).join('')}</div>`, 'rowp')
     + plate('ROLE', `<div class="dro">${skillBtn2(r)}<div><h3>${r.n}</h3><p><b>${TUNE[r.key]} ${r.w}s.</b> ${r.d}</p></div></div>`)
@@ -1714,8 +1738,9 @@ function useItem(id) {
 }
 function shopMenu(keep) {
   if (R.owed) return swapMenu(); if (R.solo) return soloMenu();
-  const full = id => !isShiny(id) && slotsUsed() >= lab('slots');
-  modal('Supply drop', deadNote() + (R.shop.filter(Boolean).map(id => itemOf(id) ? itemOffer(id, `<button class="btn buy" data-i="${id}" ${R.money < priceOf(id) ? 'disabled' : ''}>${IC.C} ${priceOf(id)}</button>`) : offer(id, `<button class="btn buy" data-b="${id}" ${R.money < priceOf(id) || full(id) ? 'disabled' : ''}>${full(id) ? 'NO FREE SLOT' : `${IC.C} ${priceOf(id)}`}</button>`)).join('') || '<p class="lead">All sold out. Climb on!</p>'),
+  if (!tut && topUp()) save();
+  const show = R.shop.filter(id => id && (itemOf(id) || canHold(id)));   // a sticker with no slot to go in isn't offered. Flying one out brings it back
+  modal('Supply drop', deadNote() + (show.map(id => itemOf(id) ? itemOffer(id, `<button class="btn buy" data-i="${id}" ${R.money < priceOf(id) ? 'disabled' : ''}>${IC.C} ${priceOf(id)}</button>`) : offer(id, `<button class="btn buy" data-b="${id}" ${R.money < priceOf(id) ? 'disabled' : ''}>${IC.C} ${priceOf(id)}</button>`)).join('') || `<p class="lead">${R.shop.some(Boolean) ? 'Your sticker slots are full. Climb on!' : 'All sold out. Climb on!'}</p>`),
     { keep, l: pillN('C', R.money, 'l gold'), r: `<button class="pn r" id="sp" aria-label="Your stickers"><svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.500" fill="#F2F5F7" stroke="#14202C" stroke-width="2.200"/><path d="M10 5V15M5 10H15" stroke="#14202C" stroke-width="2.600"/></svg>${slotsUsed()}<small>/${lab('slots')}</small></button>`, foot: `<button class="btn" id="rr" ${R.money < REROLL ? 'disabled' : ''}>REROLL ${IC.C} ${REROLL}</button>` + btn('go', `CONTINUE ${AR('up')}`, 'go') });
   on('[data-i]', b => { if (tutOk('buy')) useItem(b.dataset.i); }); on('[data-b]', b => { if (tutOk('buy') && buy(b.dataset.b)) { SND.slap(); save(); hud(); shopMenu(true); bump(b.dataset.b); } });
   $('rr').onclick = () => { if (!tutOk('buy')) return; R.money -= REROLL; rollShop(true); stockRefill(); save(); hud(); shopMenu(true); }; $('sp').onclick = () => packMenu(() => shopMenu());
@@ -1839,7 +1864,7 @@ const pickRow = (n, k, v) => `<div class="tu wide"><span>${n}</span><button data
 const STORMS = () => [...BOSSES, YETI], inRun = () => !!(R && R.E && R.scr !== 'over');
 function devTab() {
   if (!devGo) devGo = inRun() ? { s: R.stage, b: R.bi, k: Math.max(0, STORMS().findIndex(x => x.id === R.boss)) } : { s: 0, b: 0, k: 0 };
-  return group('Jump to', pickRow('Stage', 's', STAGES[devGo.s].n) + pickRow('Encounter', 'b', ['First', 'Second', 'Storm'][devGo.b]) + pickRow('Storm', 'k', STORMS()[devGo.k].n) + `<div class="two">${btn('dv-go', 'GO', 'go sm')}${inRun() && R.scr === 'play' ? btn('dv-win', 'PASS THIS ONE', 'sm') : ''}</div>${inRun() && soloOk() ? `<div class="two">${btn('dv-solo', 'FREE SOLO', 'sm')}</div>` : ''}`) +
+  return (inRun() ? group('Board', `<p>Every card, seen or not, with your stickers and the last hint. Paste it to Claude.</p><textarea id="dv-t" readonly rows="3" aria-label="Board code">…</textarea>${btn('dv-copy', 'COPY BOARD', 'go sm mid')}`) : '') + group('Jump to', pickRow('Stage', 's', STAGES[devGo.s].n) + pickRow('Encounter', 'b', ['First', 'Second', 'Storm'][devGo.b]) + pickRow('Storm', 'k', STORMS()[devGo.k].n) + `<div class="two">${btn('dv-go', 'GO', 'go sm')}${inRun() && R.scr === 'play' ? btn('dv-win', 'PASS THIS ONE', 'sm') : ''}</div>${inRun() && soloOk() ? `<div class="two">${btn('dv-solo', 'FREE SOLO', 'sm')}</div>` : ''}`) +
     group('Money', stepRow('Crystals (50)', 'cry', META.crystals) + (inRun() ? stepRow('Coins (10)', 'coin', R.money) : '')) +
     group('Stickers', inRun() ? `<p>Tap to add or remove. These don’t use a slot.</p><div class="dgrid">${STICKERS.map(x => `<button class="gch ${R.st.includes(x.id) ? 'pick' : ''}" data-ds="${x.id}" aria-label="${x.n}">${stickSVG(x.id, META.shinySt.includes(x.id))}</button>`).join('')}</div>` : '<p>Start a climb to add stickers to it.</p>') +
     group('Rules', TUNE_UI.map(([k, n]) => stepRow(n, 'r-' + k, TUNE[k], TUNE[k] !== TUNE_DEF[k])).join('') + `<p class="note">Changes start with the next deal.</p>` + btn('t-r', 'RESET RULES', 'sm')) +
@@ -1856,6 +1881,7 @@ function bindDev(back) {
   on('[data-ds]', x => { const id = x.dataset.ds, has = R.st.includes(id); R.st = has ? R.st.filter(y => y !== id) : [...R.st, id]; R.dev = (R.dev || []).filter(y => y !== id); if (!has) R.dev.push(id); R.undo = []; toast(ST[id].n + (has ? ' removed' : ' added')); re(); });
   $('dv-go').onclick = () => { if (!inRun()) newRun(); const { s, b, k } = devGo; R.stage = s; R.bi = b; R.seen = []; R.boss = STORMS()[k].id; startEncounter(); R.boss = STORMS()[k].id; if (b === 2) { R.E.boss = R.E.storm = R.boss; } devGo = null; save(); showPlay(); intro(); };
   if ($('dv-win')) $('dv-win').onclick = () => { devGo = null; R.E.m = R.E.target; showPlay(); win(); payday(); };
+  if ($('dv-copy')) { boardCode().then(c => { if ($('dv-t')) $('dv-t').value = c; }); $('dv-copy').onclick = () => copyFrom('dv-t', 'Board copied'); }
   if ($('dv-solo')) $('dv-solo').onclick = () => { devGo = null; soloStart(); showPlay(); if (R.scr === 'shop') shopMenu(); else soloMenu(); };
   $('dv-off').onclick = () => { META.dev = false; devSeq = ''; devGo = null; setTab = 0; applyTune(); if (R) { R.st = R.st.filter(x => !(R.dev || []).includes(x)); R.dev = []; } re(); toast('Dev mode off'); };
 }
@@ -1873,14 +1899,18 @@ function setMenu(back, keep) {
   for (const [id, k] of [['v-sfx', 'sfxVol'], ['v-mus', 'musVol']]) if ($(id)) { $(id).oninput = e => { const v = +e.target.value; META[k] = v / 100; SND.sync(); MUS.apply(); e.target.style.setProperty('--p', v + '%'); $(id + '-o').textContent = v; }; $(id).onchange = () => { save(); if (k === 'sfxVol') { SND.init(); SND.sync(); SND.clip(); } }; }
   on('[data-k]', x => { META.deck = x.dataset.k; faces(); save(); setMenu(back, true); });
   if ($('sv')) { packSave().then(c => { if ($('sv')) $('sv').value = c; }); $('sv').onclick = () => $('sv').select();
-    $('sv-c').onclick = async () => { const t = $('sv'); t.select(); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (_) {} } toast(ok ? 'Save code copied' : 'Select the code and copy it'); };
+    $('sv-c').onclick = () => copyFrom('sv', 'Save code copied');
     $('ld-b').onclick = async () => { const t = $('ld').value.trim(); if (!t) return toast('Paste a save code first'); try { const dev = META.dev, m = readSave(await unpackSave(t)); if (today) { title(); back = title; } META = m; META.dev = dev; } catch (e) { return toast('That save code doesn’t work'); } applyTune(); faces(); save(); $('ld').blur(); if (R && !$('play').hidden) refresh(true); setMenu(back); toast('Save loaded'); };
     $('rs-b').onclick = e => twoTap(e.currentTarget, 'TAP AGAIN TO CONFIRM', () => { dayEnd(); const { deck, tune, sfxVol, musVol, dev } = META; META = Object.assign(META_DEF(), { deck: ACHS.some(a => a.id === deck) ? 'crew' : deck, tune, sfxVol, musVol, dev }); R = null; faces(); save(); title(); toast('Progress reset'); }); }
 }
 const faces = () => cardEl.forEach((e, i) => e.innerHTML = BACK + faceSVG(i));
 /* save codes: PEAK1: + the progress, squeezed and written as text */
 const squeeze = async (u8, S) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new S('deflate-raw'))).arrayBuffer());
-async function packSave() { const u = await squeeze(new TextEncoder().encode(JSON.stringify(today ? dayKeep() : META)), CompressionStream); return 'PEAK1:' + btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+async function copyFrom(id, said) { const t = $(id); t.focus(); t.select(); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (_) {} } toast(ok ? said : 'Select the code and copy it'); }
+/* dev mode: the whole climb as it stands, for looking into a board. board.py reads it */
+const boardCode = () => { const { undo, ...r } = R; return packUp({ R: r, undo: undo.length, hint: lastHint, lab: META.lab, shiny: META.shinySt, deck: META.deck, tune: TUNE, size: [innerWidth, innerHeight] }, 'BOARD1:'); };
+const packSave = () => packUp(today ? dayKeep() : META, 'PEAK1:');
+async function packUp(o, tag) { const u = await squeeze(new TextEncoder().encode(JSON.stringify(o)), CompressionStream); return tag + btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 async function unpackSave(t) { if (!t.startsWith('PEAK1:')) throw 0; const s = atob(t.slice(6).replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/')); return JSON.parse(new TextDecoder().decode(await squeeze(Uint8Array.from(s, c => c.charCodeAt(0)), DecompressionStream))); }
 function readSave(d) {   // keep only what makes sense, so a damaged code can't break the game
   if (!d || typeof d !== 'object' || !('crystals' in d)) throw 0; const m = META_DEF(), num = (v, hi = 1e12) => Math.max(0, Math.min(hi, Math.floor(+v) || 0)), ids = a => [...new Set(Array.isArray(a) ? a : [])].filter(x => ST[x]), f = v => typeof v === 'number' && v >= 0 && v <= 1 ? v : .5;
