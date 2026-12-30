@@ -382,9 +382,9 @@ function startEncounter() {
   /* one deck per stage: the second encounter and the storm carry on from the board as it was left. Climbs and the price of drawing start over.
      A new deck only comes with a new stage, or if every card already went home */
   const O = R.E, keep = R.bi > 0 && O && O.st === R.stage && !cleared(), { stock: d, tab } = keep ? O : freshDeal(), had = (k, v) => keep ? O[k] : v;
-  const E = R.E = { st: R.stage, kept: keep ? 1 : 0, bi: R.bi, stock: d, waste: had('waste', []), at: had('at', {}), piles: Math.max(TUNE.piles, lab('piles')), found: had('found', [[], [], [], []]), early: had('early', []), seen: had('seen', 0), tab, boss, storm, still, trip: 1, idle: 0, free: had('free', 0), climbs: Math.max(1, TUNE.climbs + (storm ? kOf('radio') : 0) + (nx.bar || 0) - (boss === 'jet' ? 1 : 0)), uses,
+  const E = R.E = { st: R.stage, kept: keep ? 1 : 0, bi: R.bi, stock: d, waste: had('waste', []), at: had('at', {}), piles: Math.max(TUNE.piles, lab('piles')), found: had('found', [[], [], [], []]), early: had('early', []), seen: had('seen', 0), tab, boss, storm, still, trip: keep && !d.length && O.waste.length ? 0 : 1, idle: 0, free: had('free', 0), climbs: Math.max(1, TUNE.climbs + (storm ? kOf('radio') : 0) + (nx.bar || 0) - (boss === 'jet' ? 1 : 0)), uses,
     steps: 0, rope: 1, m: 0, target: R.daily && R.daily.t ? Math.round(R.daily.t[R.stage] * TUNE.targetPct / 100) : targetFor(R.stage, R.bi), scored: had('scored', []), home: 0, homeS: [], draws: 0, made: 0, emptied: [], frozen: boss === 'freeze' ? iceOn(tab, -1) : -1 };
-  E.maxClimbs = E.climbs; E.rope = baseRope(); R.undo = []; R.scr = 'play';
+  E.maxClimbs = E.climbs; E.rope = baseRope(); R.undo = []; R.scr = 'play';   // trip 0: the last obstacle ended with the deck used up, so turning it over here is the first trip, not a dearer second one
 }
 /* plays a deal in the simplest way and says how many cards make it home */
 function dealTest(stock, tab) {
@@ -632,7 +632,7 @@ function* think(ms = 300) {
     v.forEach((q, i) => { const d = q - v[p]; sum[i] += d; sq[i] += d * d; }); n++;   // every move is compared with the plain one on the same cards
   }
   R = R0; EV = ev; META.best = best; let b = p, top = 0;
-  sum.forEach((v, i) => { const m = v / n, se = Math.sqrt(Math.max(0, sq[i] / n - m * m) / n); if (i !== p && m > 1.5 * se && m > top) { top = m; b = i; } });   // only stray from the plain move when it's clearly better
+  sum.forEach((v, i) => { const m = v / n, se = Math.sqrt(Math.max(0, sq[i] / n - m * m) / n); if (i !== p && m > 1.5 * se + (o[i].climb ? .05 : 0) && m > top) { top = m; b = i; } });   // only stray from the plain move when it's clearly better. A climb can't be taken back, so spending one early has to be worth a good deal more
   return o[b];
 }
 /* ---- between encounters */
