@@ -219,6 +219,7 @@ const HAZARDS = [   // [small, big] hazards met on the way up; art = which pictu
   [['Loose Rocks', 'rocks'], ['Snow Bridge', 'bridge']], [['Falling Ice', 'ice'], ['The Crevasse', 'crevasse']], [['Icicles', 'icicles'], ['Loose Rocks', 'rocks']], [['Strong Wind', 'wind'], ['Falling Ice', 'ice']],
   [['Snow Bridge', 'bridge'], ['Thin Air', 'thin']], [['Strong Wind', 'wind'], ['The Crevasse', 'crevasse']], [['Icicles', 'icicles'], ['Hanging Ice', 'ice']], [['Thin Air', 'thin'], ['Strong Wind', 'wind']],
 ];
+const FRAY = 30;   // The Frayed Edge: how much of your Clips it takes, in percent
 const BOSSES = [
   { id: 'jet', n: 'The Jet Stream', d: '1 fewer climb', min: 1, col: '#6D7F92' },
   { id: 'whiteout', n: 'The Whiteout', d: 'Snow covers every card but the last in each column', min: 1, col: '#93A4B3' },
@@ -227,7 +228,7 @@ const BOSSES = [
   { id: 'squall', n: 'The Squall', d: '−10 ⟦S⟧ on every climb', min: 2, col: '#4F6079' },
   { id: 'blackice', n: 'Black Ice', d: 'Black cards give no ⟦S⟧', min: 2, col: '#33465C' },
   { id: 'avalanche', n: 'The Avalanche', d: 'Each climb drops a stock card on a random column', min: 3, col: '#8497A8' },
-  { id: 'fray', n: 'The Frayed Edge', d: '⟦R⟧ can’t go above 4', min: 3, col: '#5F5F7E' },
+  { id: 'fray', n: 'The Frayed Edge', d: `−${FRAY}% ⟦R⟧ on every climb`, min: 3, col: '#5F5F7E' },
 ];
 const YETI = { id: 'yeti', n: 'The Yeti', d: 'Takes a sticker after each climb', col: '#E4EDF2' };
 
@@ -441,7 +442,7 @@ function bestPlace(s) {   // where a double tap sends a card: home, else onto a 
   const l = places(s); return l.find(d => d.p === 'f') || l.find(d => R.E.tab[d.c].u.length) || (s.p === 't' && s.i === 0 && !R.E.tab[s.c].d.length ? null : l[0]);
 }
 function gain(o, id) { if (!o) return; const E = R.E; if (o.s) E.steps += o.s; if (o.r) addRope(o.r); if (o.c) R.money += o.c; EV.push(Object.assign({ st: id }, o)); }
-function addRope(n) { const E = R.E; E.rope += n; if (E.boss === 'fray') E.rope = Math.min(4, E.rope); }
+function addRope(n) { R.E.rope += n; }
 const hook = (h, ...a) => R.st.forEach(id => { if (ST[id][h]) gain(ST[id][h](...a, kOf(id), R), id); });
 function snap(reveals) { if (R.test || R.role !== 'sherpa') return; const { undo, ...r } = R; R.undo.push([reveals, JSON.stringify(r)]); if (R.undo.length > 80) R.undo.shift(); }
 /* the Sherpa's undo puts the cards back but never takes anything away: what the play earned stays, so it can be made again and pay twice, and draws give back what they cost.
@@ -524,7 +525,7 @@ function tally() {   // what CLIMB would bank right now, stickers included
   const E = R.E, o = { s: E.steps, r: E.rope };
   if (o.s || E.home) { for (const h of ['grow', 'add', 'x']) R.st.forEach(id => { const s = ST[id];
     if (h === 'grow') { if (s.g) o[s.g] += R.grow[id] || 0; } else if (s.climb && (s.cat === 'multi') === (h === 'x')) s.climb(o, kOf(id), { E, R }); }); }
-  if (E.boss === 'squall') o.s = Math.max(0, o.s - 10); if (E.boss === 'fray') o.r = Math.min(4, o.r);
+  if (E.boss === 'squall') o.s = Math.max(0, o.s - 10); if (E.boss === 'fray') o.r = Math.ceil(o.r * (100 - FRAY) / 100);   // a share, not a cap: a cap of 4 couldn't be beaten from height 5 up
   o.total = o.s * o.r; return o;
 }
 /* bonuses that are ready but only count once a card has gone home this climb: the button starts at these, but stays dimmed until a card goes home */
@@ -1101,7 +1102,7 @@ const spreadAt = (x, y) => { const v = R.E.tab[spread.c].y; if (Math.abs(x - X(s
 function layout() {
   if (spread && (spread.E !== R.E || R.E.tab[spread.c].u.length < 2)) spread = null; $('dim').className = spread ? 'on' : ''; $('dim').style.height = BAR.y + 196 + 'px';
   { const n = performance.now(); lift = n - liftAt < 260 ? Math.min(lift + 25, 245) : 100; liftAt = n; }
-  const E = R.E, back = id => held.find(h => h.id === id) || !calm && EV.some(v => v.flip && v.r && v.card === id) && { clip: 1 }, gives = !calm && TUNE.flipRope > 0 && !(E.boss === 'fray' && E.rope >= 4), put = (id, x, y, z, up, o = {}) => { const e = cardEl[id]; pos[id] = [x, y]; if (!(drag && drag.ids.includes(id))) place(e, x, y, z);
+  const E = R.E, back = id => held.find(h => h.id === id) || !calm && EV.some(v => v.flip && v.r && v.card === id) && { clip: 1 }, gives = !calm && TUNE.flipRope > 0, put = (id, x, y, z, up, o = {}) => { const e = cardEl[id]; pos[id] = [x, y]; if (!(drag && drag.ids.includes(id))) place(e, x, y, z);
     e.className = 'card' + (up ? ' up' : '') + (o.peek ? ' peek' : '') + (o.clip ? ' clipped' + (kOf('snowball') ? ' grown' : '') : '') + (o.snow ? ' snowed' : '') + (o.hide ? ' hide' : '') + (o.early ? ' early' : '') + (aim && (R.role === 'pathfinder' && !o.home && !o.ice && (o.hand || o.last) || R.role === 'radioman' && (o.hand || o.tab && (o.last || !o.snow))) && up && !o.home && !o.hide && !o.ice ? ' pickme' : '') + (o.cov ? ' cov' : '') + (o.tight ? ' tight' : '') + (o.ice ? ' iced' : '') + (sel && cardsAt(sel).includes(id) ? ' sel' : ''); };
   E.stock.forEach((id, i) => put(id, ...PS, i + 1, false, { hide: i < E.stock.length - 2 && id !== away }));
   PW.forEach((p, k) => { const l = pileOf(k); l.forEach((id, i) => put(id, ...p, i + 1 + (PW.length - 1 - k) * 25, true, { hide: i < l.length - 2, hand: i === l.length - 1 })); });
@@ -1516,7 +1517,7 @@ function dayOver(t, won) {
 }
 
 /* ---- the window: the last seven days along the top, then what that day's climb is made of */
-const SHORT = { jet: '−1 climb', whiteout: 'Hides cards', freeze: 'Freezes', gale: 'Draws ×2', squall: `−10 ${IC.S}`, blackice: `Black = 0 ${IC.S}`, avalanche: 'Buries', fray: `Max 4 ${IC.R}`, yeti: 'Steals' };
+const SHORT = { jet: '−1 climb', whiteout: 'Hides cards', freeze: 'Freezes', gale: 'Draws ×2', squall: `−10 ${IC.S}`, blackice: `Black = 0 ${IC.S}`, avalanche: 'Buries', fray: `−${FRAY}% ${IC.R}`, yeti: 'Steals' };
 const stormPic = id => `<svg viewBox="184 56 116 116" aria-hidden="true"><rect x="180" y="50" width="130" height="130" fill="${STORM[1]}"/>${bossArt(id, 1)}</svg>`;
 function dailyMenu(back = title) {
   const now = dayStart(), day = now + dayView * DAY, c = dayCfg(day), h = dayHist(), D = META.daily || {}, past = day < now, done = past ? h[day] > 0 : dayPlayed(), r = roleOf(c.role), tile = (k, v) => `<div class="dti"><span>${k}</span><b>${v}</b></div>`;
