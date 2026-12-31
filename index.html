@@ -367,7 +367,11 @@ function wipe() {
   const E = R.E; if (E.uses < 1 || E.stock.length + E.waste.length + E.tab.reduce((n, t) => n + t.d.length + t.u.length, 0) < 1) return false; E.uses--;
   Object.assign(E, { free: 0, trip: E.trip + 1 }); respread(); return true;
 }
-/* also done for free between the obstacles of a stage, at the first price */
+/* between the obstacles of a stage: the board and what's home stay as they are. Only the drawn cards and the ones not drawn yet are shuffled into a fresh deck, at the first price */
+function restack() {
+  const E = R.E, all = [...E.stock, ...E.waste]; Object.assign(E, { waste: [], at: {} });
+  for (let n = 0; n < 6; n++) { E.stock = shuffle(all.slice()); if (R.test || !all.length) break; const u = E.uses; E.uses = 0; const ok = canProgress(60); E.uses = u; if (ok) break; }   // another order if this one is stuck
+}
 function respread() {
   const E = R.E, all = [...E.stock, ...E.waste, ...E.tab.flatMap(t => [...t.d, ...t.u])]; Object.assign(E, { waste: [], at: {}, emptied: [], seen: 0, idle: 0 }); R.deadNext = 0;
   for (let n = 0; n < (R.test ? 1 : 40); n++) {   // try again if it comes out stuck
@@ -386,12 +390,12 @@ function startEncounter() {
   if (R.bi === 0 || !R.boss || R.daily) R.boss = R.daily ? R.daily.storms[R.stage] || pickBoss() : pickBoss();   // known from the start of the stage, so it can be planned for
   const storm = R.bi === 2 ? R.boss : null, nx = R.nx || {}, still = !!(storm && nx.weather), boss = still ? null : storm, uses = R.E ? R.E.uses : usesOf(role());   // a role's uses have to last the whole climb. Only a Refill brings them back
   R.nx = null; if (R.bi === 0) R.deadNext = 0;
-  /* one deck per stage: for the second encounter and the storm, what's home stays home and every other card is shuffled and dealt again, like a wipe. Climbs and the price of drawing start over.
+  /* one deck per stage: for the second encounter and the storm, the board and what's home carry over, and the draw pile is shuffled fresh (restack). Climbs and the price of drawing start over.
      A new deck only comes with a new stage, or if every card already went home */
   const O = R.E, keep = R.bi > 0 && O && O.st === R.stage && !cleared(), { stock: d, tab } = keep ? { stock: [...O.stock, ...O.waste], tab: O.tab } : freshDeal(), had = (k, v) => keep ? O[k] : v;
   const E = R.E = { st: R.stage, kept: keep ? 1 : 0, bi: R.bi, stock: d, waste: [], at: {}, piles: Math.max(TUNE.piles, lab('piles')), found: had('found', [[], [], [], []]), early: had('early', []), seen: 0, tab, boss, storm, still, trip: 1, idle: 0, free: had('free', 0), climbs: Math.max(1, TUNE.climbs + (storm ? kOf('radio') : 0) + (nx.bar || 0) - (boss === 'jet' ? 1 : 0)), uses,
     steps: 0, rope: 1, m: 0, target: R.daily && R.daily.t ? Math.round(R.daily.t[R.stage] * TUNE.targetPct / 100) : targetFor(R.stage, R.bi), scored: had('scored', []), home: 0, homeS: [], draws: 0, made: 0, emptied: [], frozen: boss === 'freeze' ? iceOn(tab, -1) : -1 };
-  E.maxClimbs = E.climbs; E.rope = baseRope(); R.undo = []; R.scr = 'play'; if (keep) { E.frozen = -1; respread(); if (boss === 'freeze') E.frozen = iceOn(E.tab, -1); }
+  E.maxClimbs = E.climbs; E.rope = baseRope(); R.undo = []; R.scr = 'play'; if (keep) restack();
 }
 /* plays a deal in the simplest way and says how many cards make it home */
 function dealTest(stock, tab) {
@@ -1404,7 +1408,7 @@ const STEPS_T = [
   { t: 'A storm!', x: () => `Each stage has two obstacles, then a <b>storm</b>. We’ve skipped ahead to it. Storms are harder, they pay <b>crystals</b> ${IC.K}, and each one has a rule that works against you.`, next: 1, at: () => bit(195, G.CY) },
   { t: 'Check its rule', x: () => `These marks are the three parts of the stage. ${POINTS() ? 'Hover over' : 'Tap'} the <b>diamond</b> to see what the storm does.`, wait: () => `${POINTS() ? 'Hover over' : 'Tap'} the storm mark…`, hi: () => { const b = boxOf($('trk').lastElementChild); return [b]; }, at: () => boxOf($('trk').lastElementChild), low: 1, mark: 1, enter: () => { tut.open = 0; },
     until: () => { if (!tut.open && $('trk').lastElementChild.matches('.on,:hover,:focus-visible')) tut.open = performance.now(); return tut.open && performance.now() - tut.open > 2650; } },
-  { t: 'New deal', x: () => `${R.E.kept ? 'Cards you’ve sent home stay there. All the others are shuffled and dealt again.' : 'Your deck had run out, so here’s a new one.'} You get 4 new climbs, and the price of drawing starts over.`, next: 1, near: 1, enter: () => { tut.open = 0; closeTips(); document.activeElement.blur(); }, hi: () => [[X(0) - 1, Y1 - 1, X(6) + CW - X(0) + 2, Math.max(...R.E.tab.map(t => t.y.length ? t.y[t.y.length - 1] + CH : Y1)) - Y1 + 2]], at: () => [X(0), Y1, X(6) + CW - X(0), 30] },
+  { t: 'Fresh deck', x: () => `${R.E.kept ? 'Your board stays just as you left it. The cards you’ve drawn are shuffled back into the deck.' : 'Your board had run out of moves, so here’s a new one.'} You get 4 new climbs, and the price of drawing starts over.`, next: 1, near: 1, enter: () => { tut.open = 0; closeTips(); document.activeElement.blur(); }, hi: () => [deckBox()], at: deckBox },
   { t: 'Long columns', x: () => `When a column gets too long, its cards squeeze together. <b>Tap it</b> to open it up, then tap the card you want. The last card plays right away.${holdPic()}`, next: 1, near: 1, at: () => bit(195, Y1 + 40), flat: 1 },
   { t: 'Beat the storm', x: () => `Climb <b>${n0(R.E.target)} m</b> to get through. Drawing costs double here, so use the cards on the table first.`, at: () => bit(...G.at(.5, 55)), free: 1 },
 ];
@@ -1448,7 +1452,7 @@ function tutLost() { R.E.target = Math.min(R.E.target, Math.max(10, R.E.m)); shu
 function tutWon() {
   if (R.bi === 2) return tutDone(); R.scr = 'shop'; rollShop(); R.shop = ['boots', 'helmet', 'bar']; shopMenu(); tutGo(STEPS_T.findIndex(x => x.shop));
 }
-function tutStorm() { tutHide(); tut.i = -1; $('ov').style.paddingTop = ''; R.bi = 1; next(); if (R.E.kept && !canProgress()) { redeal(); R.E.kept = 0; } R.E.target = 120; showPlay(); shown.a -= .035; tween(700); deal(); SND.storm(); setTimeout(() => { if (tut && R.bi === 2) tutGo(STEPS_T.findIndex(x => x.shop && x.buy) + 1); }, 1100); }
+function tutStorm() { tutHide(); tut.i = -1; $('ov').style.paddingTop = ''; R.bi = 1; const tops = pileTops(); next(); if (R.E.kept && !canProgress()) { redeal(); R.E.kept = 0; } R.E.target = 120; showPlay(); shown.a -= .035; tween(700); if (R.E.kept) gather(tops); else deal(); SND.storm(); setTimeout(() => { if (tut && R.bi === 2) tutGo(STEPS_T.findIndex(x => x.shop && x.buy) + 1); }, 1100); }
 function tutDone() {
   tutHide(); tut.i = -1; const n = JSON.parse(tut.meta).tut ? 0 : TUT_PAY, live = tut.run && tut.run.scr !== 'over';   // the same choice as after a real storm: bank them, or carry them up
   modal('You’re ready!', `<p class="lead">${n ? `You’re carrying ${IC.K} <b>${n} crystals</b>` : 'You already have this reward'}. After each storm you choose: <b>bank</b> your crystals and head down, or <b>continue</b> for more.</p><p class="lead">If you fail up there, you lose the ones you’re carrying. Banked crystals buy upgrades in the Crystal Lab.</p>`, { foot: btn('td-t', `BANK ${IC.K} ${n}`) + btn('td-g', `CONTINUE ${AR('up')}`, 'go') });
@@ -1703,7 +1707,14 @@ function setOff(mid, end) {
 }
 function showPlay() { shut(); $('title').hidden = true; $('play').hidden = false; document.body.classList.add('climbing'); busy = false; autoOn = false; hold = null; dropClips(); EV = []; sel = null; hint = null; aim = false; scene(); refresh(true); }
 function resume() { setOff(() => {}, () => { if (R.scr === 'won') wonNext(); else if (R.scr === 'higher') higherMenu(); else if (R.scr === 'shop') shopMenu(); else stuck(); }); }
-function intro() { deal(); showBoss(); stuck(); }
+function intro(tops) { if (R.E.kept) gather(tops); else deal(); showBoss(); stuck(); }
+/* the board stays put between obstacles, and only the drawn cards fly back into the deck. tops = the ones that were showing */
+const pileTops = () => PW.map((p, k) => [topOf(k), p]).filter(t => t[0] >= 0);
+function gather(tops = []) {
+  if (!tops.length) return; SND.deal(tops.length + 1); if (calm) return; const b = $('board'); b.classList.add('jump');
+  tops.forEach(([id, p]) => { const e = cardEl[id]; e._t = null; e.style.transform = `translate(${p[0]}px,${p[1]}px)`; }); b.offsetWidth; b.classList.remove('jump'); layout();
+  tops.forEach(([id]) => cardEl[id].classList.remove('hide')); setTimeout(() => { if (R && R.scr === 'play' && !drag) layout(); }, 320);
+}
 function deal() { SND.deal(10); if (calm) return; const b = $('board'); b.classList.add('jump'); const home = new Set([...R.E.found.flat(), ...R.E.early]); cardEl.forEach((e, id) => { if (home.has(id)) return; e._t = null; e.style.transform = `translate(${PS[0]}px,${PS[1]}px)`; }); b.offsetWidth; b.classList.remove('jump'); R.E.tab.forEach((t, c) => [...t.d, ...t.u].forEach((id, i) => cardEl[id].style.transitionDelay = (c * 45 + i * 18) + 'ms')); layout(); setTimeout(() => cardEl.forEach(e => e.style.transitionDelay = ''), 750); }
 
 /* ---- in a run */
@@ -1756,7 +1767,7 @@ function shopMenu(keep) {
     { keep, l: pillN('C', R.money, 'l gold'), r: `<button class="pn r" id="sp" aria-label="Your stickers"><svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.500" fill="#F2F5F7" stroke="#14202C" stroke-width="2.200"/><path d="M10 5V15M5 10H15" stroke="#14202C" stroke-width="2.600"/></svg>${slotsUsed()}<small>/${lab('slots')}</small></button>`, foot: `<button class="btn" id="rr" ${R.money < rerollCost() ? 'disabled' : ''}>REROLL ${IC.C} ${rerollCost()}</button>` + btn('go', `CONTINUE ${AR('up')}`, 'go') });
   on('[data-i]', b => { if (tutOk('buy')) useItem(b.dataset.i); }); on('[data-b]', b => { if (tutOk('buy') && buy(b.dataset.b)) { SND.slap(); save(); hud(); shopMenu(true); bump(b.dataset.b); } });
   $('rr').onclick = () => { if (!tutOk('buy')) return; R.money -= rerollCost(); rollShop(true); stockRefill(); save(); hud(); shopMenu(true); }; $('sp').onclick = () => packMenu(() => shopMenu());
-  $('go').onclick = () => { if (tut) return void (tutOk('buy') && tutStorm()); next(); save(); showPlay(); shown.a -= .035; tween(700); intro(); };
+  $('go').onclick = () => { if (tut) return void (tutOk('buy') && tutStorm()); const tops = pileTops(); next(); save(); showPlay(); shown.a -= .035; tween(700); intro(tops); };
 }
 /* your stickers, in the order they sit on the goggles. opened from the supply drop it also counts slots, and goes back there */
 function packMenu(shop) {
