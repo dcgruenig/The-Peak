@@ -171,6 +171,12 @@ textarea,input[type=text]{display:block;width:100%;padding:9px 11px;border:2.5px
 /* enough to pass: the climb button turns gold */
 #climb.enough{border-color:var(--gold);box-shadow:0 0 0 3px rgba(246,198,103,.35),0 0 18px 3px rgba(246,198,103,.55);animation:lit .45s ease-out}#climb.enough #cb{border-top-color:var(--gold)}#climb.enough #ticks u.on,#climb.enough.off #ticks u.on{background-color:var(--gold)}#climb.enough #cb b{color:var(--bone)}@keyframes lit{40%{transform:scale(1.07)}}
 #dv-copy{margin-top:12px}
+/* the supply drop on a wide screen: two columns, each price beside its item */
+.roomy .panel.wide{flex:none;width:var(--wide)}.roomy .wide .mb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px;padding:32px 22px 22px}.roomy .wide .mb>*{margin:0;grid-column:1/-1}.roomy .wide .mb>.plate:has(.of){grid-column:auto;display:flex;align-items:center;gap:14px;padding:20px 18px 16px;min-height:104px}
+.roomy .wide .of{flex:1;min-width:0}.roomy .wide .of+.btn{flex:none;width:104px;margin:0}.roomy .wide footer{justify-content:center;padding:14px 16px 18px}.roomy .wide footer .btn{flex:none;width:176px}
+/* cards are scaled from their top left corner. Beside an upright bar the board also takes taps outside the 390 wide column */
+.card,.slot,#pips,#ghosts .ahead{transform-origin:0 0}.upbar #board::before{content:"";position:absolute;inset:0 -330px}
+.plate p.spn{margin:10px 2px 0;font-size:17px;line-height:1.25}.gch.dim{opacity:.32}.gch.aim{animation:aimg 1.1s ease-in-out infinite}@keyframes aimg{50%{box-shadow:0 0 0 3px var(--ice),0 0 0 5px var(--ink)}}.spl{margin:14px 0 2px}#sheet .btn+.btn{margin-top:10px}
 </style></head><body>
 <canvas id="grain" width="160" height="160" hidden></canvas><div id="defs"></div>
 <div id="g">
@@ -295,7 +301,7 @@ const ACHS = [
 const ITEMS = [
   { id: 'refill', n: 'Refill', p: 5, d: () => `Back up to ${usesText(role())}`, ok: () => R.E.uses < usesOf(role()) },   // the only way to get uses back
   { id: 'newrole', n: 'New Role', p: 25, d: () => 'Pick from two other roles, with full uses', ok: () => true },
-  { id: 'heli', n: 'Helicopter', p: 10, d: () => 'Take one sticker off. No refund', ok: () => R.st.length > 0 },
+  { id: 'heli', n: 'Helicopter', p: 10, d: () => 'Take one sticker off. No refund', ok: () => loose().length > 0 },
   { id: 'bar', n: 'Energy Bar', p: 10, d: () => '+<b>1</b> climb next encounter', ok: () => true },
   { id: 'weather', n: 'Weather Report', p: 25, d: () => 'The next storm loses its power', ok: () => R.daily ? R.stage < DAILY.stages - 1 && R.daily.storms[R.stage + 1] !== 'yeti' : R.bi === 1 && R.boss !== 'yeti' },
   { id: 'permit', n: 'Climbing Permit', p: 15, d: () => 'Try Free Solo. Climb for prizes, but one slip loses them', ok: () => false },   // rollShop offers it by its own odds
@@ -320,12 +326,15 @@ const DAILY = {
   bonus: { x: 2, r: 1 },   // the day's suit: times this many Steps, plus this many Clips, for each card sent home
   skip: ['kit', 'chalk', 'hammock', 'logbook'],   // never a starting sticker: the days' targets were fitted before they existed
 };
+/* Ice Spikes, The Deep's Sticker Barnacles: each one holds a shiny sticker on for good, so every climb starts with it */
+const SPIKES = [25, 70, 120];
 const REROLL = 3, shinyCost = c => rank(c), shinyStickerCost = s => s.p * 2;
 
 /* THE PEAK · Klondike and scoring, no drawing in here. R = the run, E = R.E = the encounter being played. Cards are 0-51: suit*13 + rank-1, suits ♠♥♦♣ */
-let TUNE = Object.assign({}, TUNE_DEF), META_DEF = () => ({ crystals: 0, lab: {}, shiny: [], shinySt: [], bought: [], best: 0, summits: 0, tut: 0, deck: 'crew', ach: {}, achNew: [], top: -1, ibex: 0, role: 'sherpa', seed: Math.random() * 2 ** 31 | 0, climbs: 0, tune: {}, sfxVol: .5, musVol: .5 }), META = META_DEF(), R = null, EV = [];
+let TUNE = Object.assign({}, TUNE_DEF), META_DEF = () => ({ crystals: 0, lab: {}, shiny: [], shinySt: [], spikes: [], bought: [], best: 0, summits: 0, tut: 0, deck: 'crew', ach: {}, achNew: [], top: -1, ibex: 0, role: 'sherpa', seed: Math.random() * 2 ** 31 | 0, climbs: 0, tune: {}, sfxVol: .5, musVol: .5 }), META = META_DEF(), R = null, EV = [];
 const lab = id => { if (META.fix && id in META.fix) return META.fix[id]; const L = LAB.find(l => l.id === id); return L.v[META.lab[id] || 0]; };
 const isShiny = id => META.shinySt.includes(id) || !!(R && R.shine && R.shine.includes(id));   // shiny for good from the crystal lab, or for this climb from Free Solo
+const spiked = id => META.spikes.includes(id), loose = () => R.st.filter(id => !spiked(id));   // held on by an Ice Spike: there from the start, and the helicopter can't take it
 const kOf = id => R && R.st.includes(id) ? (isShiny(id) ? 2 : 1) : 0;
 const slotsUsed = () => R.st.filter(id => !isShiny(id) && !(R.dev || []).includes(id)).length;   // stickers added in Dev mode don't use a slot
 const pts = c => (rank(c) === 1 ? 11 : Math.min(10, rank(c))) * (META.shiny.includes(c) ? 2 : 1) * (daySuit(c) ? DAILY.bonus.x : 1), daySuit = c => !!(R && R.daily && R.daily.suit === suitOf(c));
@@ -335,7 +344,7 @@ const targetFor = (stage, bi) => { const t = STAGES[stage].base * TIERS[bi].mult
 const vOf = (id, a, b) => { const k = kOf(id); return k ? V(k, a, b) : 0; };   // what a sticker is worth now, 0 if it isn't there
 const baseRope = () => 1 + kOf('biner'), fills = () => 13 - vOf('tent', 1, 12), anySuit = hi => { const k = kOf('ladder'); return k > 1 || k === 1 && rank(hi) > 9; };   // fills = the lowest card that can start an empty column
 
-function newRun(o) { R = { role: roleOf(META.role).id, stage: 0, bi: 0, money: lab('cash'), cry: META.carry || 0, st: [], grow: {}, seen: [], E: null, scr: 'play', metres: 0, ...o }; META.carry = 0; startEncounter(); }
+function newRun(o) { R = { role: roleOf(META.role).id, stage: 0, bi: 0, money: lab('cash'), cry: META.carry || 0, st: META.spikes.slice(), grow: {}, seen: [], E: null, scr: 'play', metres: 0, ...o }; META.carry = 0; startEncounter(); }
 const roleOf = id => ROLES.find(r => r.id === id) || ROLES[0], role = () => roleOf(R && R.role || META.role), usesOf = (r, v = lab('undo')) => TUNE[r.key] + (r.few ? v / 2 : v);   // v = what the lab adds
 /* the two roles on offer. Worked out from the save's own seed and how many climbs have counted, so closing the game never changes them.
    A climb counts once its first encounter is beaten. Every pair comes up once in each ten */
@@ -689,7 +698,7 @@ function buyItem(id) {   // the Helicopter is paid for once a sticker has been c
 function giveItem(id) {
   if (id === 'permit') { R.solod = soloKey(); soloStart(); } else if (id === 'refill') R.E.uses = usesOf(role()); else if (id === 'newrole') { R.swaps = (R.swaps || 0) + 1; R.owed = 1; } else if (id !== 'heli') { R.nx = R.nx || {}; R.nx[id] = (R.nx[id] || 0) + 1; }
 }
-function flyOut(id) { if (!R.st.includes(id) || !buyItem('heli')) return false; dropSticker(id); return true; }
+function flyOut(id) { if (!loose().includes(id) || !buyItem('heli')) return false; dropSticker(id); return true; }
 function dropSticker(id) { R.st = R.st.filter(x => x !== id); delete R.grow[id]; if (R.shine) R.shine = R.shine.filter(x => x !== id); }
 /* achievements: what a climb has done so far. Kept up to date with every save, judged when the climb ends */
 const deckOpen = id => !ACHS.some(a => a.id === id) || !!META.ach[id];
@@ -706,7 +715,9 @@ const FK = { bg: '#0F1B26', bg2: '#1A2B3A', bone: '#F2F5F7', bone2: '#DCE6EC', i
 const SKY = ['#E8946A', '#D9A79C', '#A9B4D2', '#6FA8D6', '#7FC0E4', '#A5D6EC', '#CBE7F2', '#F2F5F7'];   // altitude band, one colour per stage
 const LENS_SKY = [['#8FA3C9', '#D9A9A0', '#F0B48C'], ['#6E8FBE', '#A4A6C4', '#DDA596'], ['#7BA6D2', '#9DBEDD', '#C3D8E6'], ['#6BA6D6', '#8FC1E4', '#B5DAEE'], ['#74B5DE', '#9BCFEA', '#CBE7F2'], ['#8CC4E4', '#B7DDEF', '#DDF0F6'], ['#A9CBDD', '#CBE0EA', '#EAF3F6'], ['#BCD8E6', '#DDEBF2', '#F7E9D2']];
 const STORM = ['#7C8FA3', '#94A5B6', '#B1BFCB'];
-const W = 390, CW = 49, CH = 70, X = i => +(10.25 + i * 53.5).toFixed(2), n0 = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
+/* where the board is. Cards are drawn 49 x 70 and scaled: KC for the columns and the top row, KB for the ones in the bar. Both are 1 unless the bar stands upright beside the columns (UP), see barSpots() */
+let KC = 1, KB = 1, UP = false, X0 = 10.25, CW = 49, CH = 70, QW = 49, QH = 70;
+const W = 390, X = i => +(X0 + i * 53.5 * KC).toFixed(2), tf = (x, y, s) => `translate(${x}px,${y}px)${s === 1 ? '' : ` scale(${s})`}`, n0 = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
 const T = (x, y, t, s, c, o = '') => `<text x="${x}" y="${y}" font-size="${s}" fill="${c}" ${o}>${t}</text>`;
 const OUT = w => `stroke="${FK.ink}" stroke-width="${w}" paint-order="stroke" stroke-linejoin="round"`;
 const SUIT = ['M12 1.5C18 7.5 22 10.5 22 14.6A4.8 4.8 0 0 1 13.4 17.4L15.5 22.5H8.5L10.6 17.4A4.8 4.8 0 0 1 2 14.6C2 10.5 6 7.5 12 1.5Z', 'M12 22C4 15 1.5 11.5 1.5 7.7A5.3 5.3 0 0 1 12 6 5.3 5.3 0 0 1 22.5 7.7C22.5 11.5 20 15 12 22Z', 'M12 1L20.5 12 12 23 3.5 12Z', 'M12 1.5A5 5 0 0 1 16.4 8.9 5 5 0 1 1 13.4 17L15.5 22.5H8.5L10.6 17A5 5 0 1 1 7.6 8.9 5 5 0 0 1 12 1.5Z'];
@@ -733,7 +744,7 @@ function faceSVG(id, deck) {
 }
 /* deck picker preview, like The Deep's: just the people, or the big text cards themselves */
 const fanSVG = (id, deck) => deck === 'std' ? faceSVG(id, 'std') : `<svg class="f" viewBox="0 0 49 70"><rect x="1" y="1" width="47" height="68" rx="5" fill="${FK.bone}"/><svg x="2" y="2" width="45" height="66" viewBox="${((rank(id) - 11) * 4 + FACE[suitOf(id)]) * 55} 4 55 80.700"><image href="${DECK_ART[deck]}" width="660" height="95"/></svg><rect x="1" y="1" width="47" height="68" rx="5" fill="none" stroke="${FK.ink}" stroke-width="2"/></svg>`;
-const slotSVG = s => `<svg viewBox="0 0 49 70"><rect x="1" y="1" width="47" height="68" rx="4" fill="${FK.bg2}" stroke="${FK.grey}" stroke-width="1.5" ${s < 0 ? 'opacity=".55"' : ''}/>${s < 0 ? '' : suit(s, CW / 2, CH / 2, 24, FK.grey)}</svg>`;
+const slotSVG = s => `<svg viewBox="0 0 49 70"><rect x="1" y="1" width="47" height="68" rx="4" fill="${FK.bg2}" stroke="${FK.grey}" stroke-width="1.5" ${s < 0 ? 'opacity=".55"' : ''}/>${s < 0 ? '' : suit(s, 24.5, 35, 24, FK.grey)}</svg>`;
 
 /* ---- what each role's button looks like (discard is The Deep's) */
 const SKILL = {
@@ -959,7 +970,7 @@ const MUS = (() => {
 })();
 
 /* THE PEAK · the play screen: layout, cards, taps and drags */
-const $ = id => document.getElementById(id); let H = 844, SC = 1, G = null, Y0 = 0, Y1 = 0, BY = 0, BAR = null, PS = [0, 0], PW = [[0, 0]], sel = null, hint = null, aim = false, lastHint = null, away = null, busy = false, shown = { m: 0, a: 0 };
+const $ = id => document.getElementById(id); let H = 844, SC = 1, G = null, ROOM = 390, Y0 = 0, Y1 = 0, BY = 0, BAR = null, PS = [0, 0], PW = [[0, 0]], sel = null, hint = null, aim = false, lastHint = null, away = null, busy = false, shown = { m: 0, a: 0 };
 const SLOTS = [.72, .652, .588, .412, .348, .28, .79, .21, .855, .145, .5, .9, .1];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cardEl = [];
@@ -973,16 +984,24 @@ function resize() {
   landed(); H = Math.max(660, Math.min(880, innerHeight / innerWidth * W)); SC = Math.min(innerWidth / W, innerHeight / H);
   const g = $('g'); g.style.height = H + 'px'; g.style.transform = `translate(${(innerWidth - W * SC) / 2}px,${Math.max(0, (innerHeight - H * SC) / 2)}px) scale(${SC})`;
   const B = 51 + Math.max(0, Math.min(20, (H - 690) * .2)); G = goggles(195, 59 + B, 98.5, B);   // as wide as the porthole in The Deep
-  Y0 = G.CY + B + 58; Y1 = Y0 + CH + 15;
+  Y0 = G.CY + B + 58;
+  ROOM = innerWidth / SC; document.body.classList.toggle('roomy', ROOM >= 800); g.style.setProperty('--wide', Math.min(900, ROOM - 48) + 'px');   // computers and tablets on their side: the supply drop goes two columns wide, like The Deep's
   const cs = 52 * (innerWidth > W * SC + 110 ? Math.max(.9, SC) : SC); document.querySelectorAll('.cn').forEach(b => b.style.width = b.style.height = cs + 'px');   // corner buttons belong to the window, not the game column
-  BAR = { h: 82, y: H - 95 }; BY = BAR.y; barSpots();   // the bottom bar: hint, turned cards, stock, the role's button
-  $('bar').style.cssText = `top:${BAR.y}px;height:${BAR.h}px`; $('hint').style.cssText = `left:24px;top:${BAR.y + 14}px`; $('skill').style.cssText = `left:312px;top:${BAR.y + 14}px`; $('climb').style.cssText = `left:${X(4)}px;top:${Y0}px`;
-  const at = (id, x, y) => $(id).style.transform = `translate(${x}px,${y}px)`; for (let c = 0; c < 7; c++) { at('t' + c, X(c), Y1); if (c < 4) at('f' + c, X(c), Y0); }
+  barSpots();
   if (R) { scene(); refresh(true); } if (!$('title').hidden) drawTitle();
 }
-function barSpots() {   // where the deck and its piles sit in the bar. three piles fill it exactly
-  const n = R && R.E ? npiles() : 1, y = BAR.y + 6; PS = [[200, 227, 253][n - 1], y]; PW = [[141], [170, 113], [198, 143, 88]][n - 1].map(x => [x, y]);
-  $('s0').style.transform = `translate(${PS[0]}px,${y}px)`; [0, 1, 2].forEach(k => { $('w' + k).hidden = k >= n; if (k < n) $('w' + k).style.transform = `translate(${PW[k][0]}px,${y}px)`; });
+function barSpots() {   // where everything on the board sits. The bar (hint, drawn cards, deck, the role's button) lies along the bottom, or on a wide screen stands upright right of the columns, which leaves room for bigger cards
+  const n = R && R.E ? npiles() : 1, kb = Math.min(1.42, 424 / (76 * n + 212)), kc = Math.min(1.42, (ROOM - 46 - 70 * kb) / 370);   // ROOM is the window's width in game pixels, measured together with SC: phones can report another innerWidth later on
+  UP = kc >= 1.2; KC = UP ? +kc.toFixed(3) : 1; KB = UP ? +Math.min(kb, KC).toFixed(3) : 1; CW = 49 * KC; CH = 70 * KC; QW = 49 * KB; QH = 70 * KB; document.body.classList.toggle('upbar', UP);
+  const at = (id, x, y, s) => $(id).style.transform = tf(x, y, s), btn = (id, x, y, s) => $(id).style.cssText = `left:${x}px;top:${y}px` + (s === 1 ? '' : `;transform-origin:0 0;transform:scale(${s})`);
+  if (UP) {   // the columns, a gap and the bar are centred as one under the goggles
+    const w = 70 * KB, all = 370 * KC + 22 + w, h = (76 * n + 212) * KB; X0 = 195 - all / 2; BAR = { x: X0 + all - w, y: Y0 - 1, w, h }; BY = H;
+    const c = BAR.x + (w - QW) / 2, y = i => BAR.y + (70 + 76 * i) * KB, b = BAR.x + 8 * KB; PW = Array.from({ length: n }, (_, k) => [c, y(n - 1 - k)]); PS = [c, y(n)]; btn('hint', b, BAR.y + 9 * KB, KB); btn('skill', b, BAR.y + h - 63 * KB, KB);
+  } else {
+    X0 = 10.25; BAR = { x: 11, y: H - 95, w: 368, h: 82 }; BY = BAR.y; const y = BAR.y + 6; PS = [[200, 227, 253][n - 1], y]; PW = [[141], [170, 113], [198, 143, 88]][n - 1].map(x => [x, y]); btn('hint', 24, BAR.y + 14, 1); btn('skill', 312, BAR.y + 14, 1);
+  }
+  Y1 = Y0 + CH + 15; $('bar').style.cssText = `left:${BAR.x}px;top:${BAR.y}px;width:${BAR.w}px;height:${BAR.h}px`; btn('climb', X(4), Y0, KC);
+  at('s0', ...PS, KB); [0, 1, 2].forEach(k => { $('w' + k).hidden = k >= n; if (k < n) at('w' + k, ...PW[k], KB); }); for (let c = 0; c < 7; c++) { at('t' + c, X(c), Y1, KC); if (c < 4) at('f' + c, X(c), Y0, KC); }
 }
 function scene() {   // the parts of the goggles that only change with the encounter
   barSpots(); $('skill').innerHTML = SKILL[role().id] + `<span>${role().act}</span><b id="un"></b>`; $('skill').className = role().id; [0, 1, 2, 3].forEach(s => $('f' + s).classList.toggle('day', !!R.daily && R.daily.suit === s));
@@ -1074,7 +1093,7 @@ async function payday() {
       ...share(Math.max(0, w.cr - tagK), 8).map((n, i) => wait(300 + (TAGS.length + i) * 160).then(() => fly(IC.K, lensX, G.CY + 4, 'k', n, { up: 110, ms: 700, rot: 0, from: 1.6, to: .8 })))]);   // crystals without a tag come from where the hazard was
     await wait(200);
     if (w.left && kOf('logbook')) bump('logbook');   // it grows as the spare climbs pay out
-    await Promise.all(Array.from({ length: w.left }, (_, i) => wait(i * 320).then(() => { const n = E.maxClimbs, s = --hold.left; pill(); return fly(IC.C, X(4) + 3 + 150 * (s + .5) / n, Y0 + 52, 'c', 1, { up: 120, ms: 640, rot: 360, from: 1.5, to: .85 }); })));
+    await Promise.all(Array.from({ length: w.left }, (_, i) => wait(i * 320).then(() => { const n = E.maxClimbs, s = --hold.left; pill(); return fly(IC.C, X(4) + (3 + 150 * (s + .5) / n) * KC, Y0 + 52 * KC, 'c', 1, { up: 120, ms: 640, rot: 360, from: 1.5, to: .85 }); })));
     if (w.box) { await wait(150); const [x, y] = G.at(SLOTS[R.st.indexOf('cashbox')] || .5, 13.5); bump('cashbox'); await Promise.all(share(w.box, 10).map((n, i) => wait(i * 320).then(() => fly(IC.C, x, y, 'c', n, { up: 90, ms: 640, rot: 360, from: 1.5, to: .85 })))); }
     await wait(500);
   }
@@ -1084,44 +1103,45 @@ async function payday() {
 const pos = [];
 /* a card on the move rides above every resting card, then settles into its place in the pile when it lands */
 let lift = 100, liftAt = 0;   // quick moves in a row: each new one goes above the last
-function place(e, x, y, z, ms = 240) {
-  const t = `translate(${x}px,${y}px)`, now = performance.now(); e._z = z;
+function place(e, x, y, z, ms = 240, s = 1) {
+  const t = tf(x, y, s), now = performance.now(); e._z = z;
   if (e._t !== t) { e._t = t; if (!calm && !$('board').classList.contains('jump')) { ms = e._ms || ms; e._up = now + ms; e._l = lift; clearTimeout(e._to); e._to = setTimeout(() => { e._up = 0; if (!e.classList.contains('drag')) e.style.zIndex = e._z; }, ms); } else e._up = 0; e.style.transform = t; }
   e.style.zIndex = e._up > now ? e._l + z : z;
 }
 /* how far apart a column's cards sit. Only a column that's too long is squeezed: first its face-down cards, then the covered ones go down to a strip with just rank and suit */
 const STRIP = 16, colFit = t => {
-  const k = t.u.length - 1, room = BY - 10 - Y1 - CH, dh = n => t.d.length * n + 12 * Math.min(kOf('binos'), t.d.length); if (k < 1 || dh(8) + 25 * k <= room) return { dn: 8, uu: 25 };
-  return dh(3.2) + 25 * k <= room ? { dn: 3.2, uu: 25 } : { dn: 3.2, uu: Math.min(STRIP, (room - dh(3.2)) / k), tight: true };
+  const k = t.u.length - 1, room = BY - 10 - Y1 - CH, dh = n => (t.d.length * n + 12 * Math.min(kOf('binos'), t.d.length)) * KC, far = 25 * KC, near = 3.2 * KC; if (k < 1 || dh(8) + far * k <= room) return { dn: 8 * KC, uu: far };
+  return dh(3.2) + far * k <= room ? { dn: near, uu: far } : { dn: near, uu: Math.min(STRIP * KC, (room - dh(3.2)) / k), tight: true };
 };
 /* tapping a covered card in a squeezed column opens the whole column over the dimmed board. Its uncovered card is played straight away as always */
 let spread = null;
 const unspread = () => { if (spread) { spread = null; if (R && R.scr === 'play') layout(); } };
 const covered = h => h.p === 't' && h.i >= 0 && h.i < R.E.tab[h.c].u.length - 1 && !!colFit(R.E.tab[h.c]).tight;
-const spreadAt = (x, y) => { const v = R.E.tab[spread.c].y; if (Math.abs(x - X(spread.c) - CW / 2) > 46 || y < v[0] - 12 || y > v[v.length - 1] + CH + 14) return -1; return v.reduce((a, q, i) => y >= q ? i : a, 0); };
+const spreadAt = (x, y) => { const v = R.E.tab[spread.c].y; if (Math.abs(x - X(spread.c) - CW / 2) > 46 * KC || y < v[0] - 12 || y > v[v.length - 1] + CH + 14) return -1; return v.reduce((a, q, i) => y >= q ? i : a, 0); };
+const ghost = (cls, x, y, s = KC) => `<i class="${cls}" style="left:${x - 3}px;top:${y - 3}px;width:${49 * s + 6}px;height:${70 * s + 6}px"></i>`;
 function layout() {
-  if (spread && (spread.E !== R.E || R.E.tab[spread.c].u.length < 2)) spread = null; $('dim').className = spread ? 'on' : ''; $('dim').style.height = BAR.y + 196 + 'px';
+  if (spread && (spread.E !== R.E || R.E.tab[spread.c].u.length < 2)) spread = null; $('dim').className = spread ? 'on' : ''; $('dim').style.height = H + (UP ? 500 : 101) + 'px';
   { const n = performance.now(); lift = n - liftAt < 260 ? Math.min(lift + 25, 245) : 100; liftAt = n; }
-  const E = R.E, back = id => held.find(h => h.id === id) || !calm && EV.some(v => v.flip && v.r && v.card === id) && { clip: 1 }, gives = !calm && TUNE.flipRope > 0, put = (id, x, y, z, up, o = {}) => { const e = cardEl[id]; pos[id] = [x, y]; if (!(drag && drag.ids.includes(id))) place(e, x, y, z);
+  const E = R.E, back = id => held.find(h => h.id === id) || !calm && EV.some(v => v.flip && v.r && v.card === id) && { clip: 1 }, gives = !calm && TUNE.flipRope > 0, put = (id, x, y, z, up, o = {}) => { const e = cardEl[id], s = o.s || KC; pos[id] = [x, y, s]; if (!(drag && drag.ids.includes(id))) place(e, x, y, z, 240, s);
     e.className = 'card' + (up ? ' up' : '') + (o.peek ? ' peek' : '') + (o.clip ? ' clipped' + (kOf('snowball') ? ' grown' : '') : '') + (o.snow ? ' snowed' : '') + (o.hide ? ' hide' : '') + (o.early ? ' early' : '') + (aim && (R.role === 'pathfinder' && !o.home && !o.ice && (o.hand || o.last) || R.role === 'radioman' && (o.hand || o.tab && (o.last || !o.snow))) && up && !o.home && !o.hide && !o.ice ? ' pickme' : '') + (o.cov ? ' cov' : '') + (o.tight ? ' tight' : '') + (o.ice ? ' iced' : '') + (sel && cardsAt(sel).includes(id) ? ' sel' : ''); };
-  E.stock.forEach((id, i) => put(id, ...PS, i + 1, false, { hide: i < E.stock.length - 2 && id !== away }));
-  PW.forEach((p, k) => { const l = pileOf(k); l.forEach((id, i) => put(id, ...p, i + 1 + (PW.length - 1 - k) * 25, true, { hide: i < l.length - 2, hand: i === l.length - 1 })); });
+  E.stock.forEach((id, i) => put(id, ...PS, i + 1, false, { s: KB, hide: i < E.stock.length - 2 && id !== away }));
+  PW.forEach((p, k) => { const l = pileOf(k); l.forEach((id, i) => put(id, ...p, i + 1 + (PW.length - 1 - k) * 25, true, { s: KB, hide: i < l.length - 2, hand: i === l.length - 1 })); });
   E.found.forEach((f, c) => f.forEach((id, i) => put(id, X(c), Y0, i + 1, true, { hide: i < f.length - 2, home: 1 })));
   const ahead = E.early.filter(id => !E.found[suitOf(id)].includes(id)); ahead.forEach(id => put(id, X(suitOf(id)), Y0, 0, true, { early: 1, home: 1 }));
   E.tab.forEach((t, c) => {
     let y = Y1, z = 1; const seen = t.d.length - kOf('binos'), k = t.u.length - 1, { dn, uu: step, tight } = colFit(t), wide = spread && spread.c === c; let uu = step; t.y = [];
-    t.d.forEach((id, i) => { const pk = i >= seen; put(id, X(c), y, z++, false, { clip: gives && i === t.d.length - 1 && !!drag && t.u.every(u => drag.ids.includes(u)), peek: pk, cov: pk, tight: pk, ice: E.frozen === c }); y += pk ? dn + 12 : dn; });
-    if (wide) { uu = Math.min(27, (BY - 10 - CH - 60) / k); y = Math.min(y, BY - 10 - CH - uu * k); z = 600; }
+    t.d.forEach((id, i) => { const pk = i >= seen; put(id, X(c), y, z++, false, { clip: gives && i === t.d.length - 1 && !!drag && t.u.every(u => drag.ids.includes(u)), peek: pk, cov: pk, tight: pk, ice: E.frozen === c }); y += pk ? dn + 12 * KC : dn; });
+    if (wide) { uu = Math.min(27 * KC, (BY - 10 - CH - 60) / k); y = Math.min(y, BY - 10 - CH - uu * k); z = 600; }
     const top = drag ? t.u.filter(id => !drag.ids.includes(id)).length - 1 : k;   // lifting cards off uncovers the one below straight away
     t.u.forEach((id, i) => { const b = back(id); put(id, X(c), y, z++, !b, { clip: b && b.clip, peek: b && kOf('binos') && !b.clip, cov: i < top, last: i === k, tab: 1, tight: tight && !wide && i < k && i !== top && !(drag && drag.open && i > top), snow: E.boss === 'whiteout' && i < k, ice: E.frozen === c }); t.y.push(y); y += uu; });
   });
   $('skill').classList.toggle('ready', aim);
-  $('ghosts').innerHTML = sel ? places(sel).map(d => { const [x, y] = d.p === 'f' ? [X(d.c), Y0] : [X(d.c), E.tab[d.c].y[E.tab[d.c].y.length - 1] ?? Y1]; return `<i style="left:${x - 3}px;top:${y - 3}px"></i>`; }).join('') : '';
-  if (aim && R.role === 'pilot') $('ghosts').innerHTML = [0, 1, 2, 3].filter(dropFrom).map(c => `<i class="aim" style="left:${X(c) - 3}px;top:${Y0 - 3}px"></i>`).join('');
-  [0, 1, 2, 3].forEach(s => ahead.filter(id => suitOf(id) === s).sort((a, b) => b - a).forEach((id, i) => $('ghosts').innerHTML += `<b class="ahead" style="left:${X(s) + CW - 23 - i * 22}px;top:${Y0 - 17}px;color:${isRed(id) ? FK.red : FK.ink}">${RK[rank(id)] || rank(id)}</b>`));   // tabs for cards that are home early
-  if (hint && hint.s) { cardsAt(hint.s).forEach(id => cardEl[id].classList.add('hinted')); const d = hint.d, y = d.p === 't' && E.tab[d.c].y; $('ghosts').innerHTML += `<i class="hinted" style="left:${X(d.c) - 3}px;top:${(y ? y[y.length - 1] ?? Y1 : Y0) - 3}px"></i>`; }
-  if (hint && hint.draw) $('ghosts').innerHTML += `<i class="hinted" style="left:${PS[0] - 3}px;top:${PS[1] - 3}px"></i>`;
-  $('pips').style.cssText = `left:${PS[0]}px;top:${PS[1]}px`; const c = drawCost(), tag = (n, k) => n ? `−${n}${IC[k]}` : '';   // on the back of the deck: what the next draw costs. No cards left on it: turn it over, for free
+  $('ghosts').innerHTML = sel ? places(sel).map(d => { const [x, y] = d.p === 'f' ? [X(d.c), Y0] : [X(d.c), E.tab[d.c].y[E.tab[d.c].y.length - 1] ?? Y1]; return ghost('', x, y); }).join('') : '';
+  if (aim && R.role === 'pilot') $('ghosts').innerHTML = [0, 1, 2, 3].filter(dropFrom).map(c => ghost('aim', X(c), Y0)).join('');
+  [0, 1, 2, 3].forEach(s => ahead.filter(id => suitOf(id) === s).sort((a, b) => b - a).forEach((id, i) => $('ghosts').innerHTML += `<b class="ahead" style="left:${X(s) + CW - (23 + i * 22) * KC}px;top:${Y0 - 17 * KC}px;transform:scale(${KC});color:${isRed(id) ? FK.red : FK.ink}">${RK[rank(id)] || rank(id)}</b>`));   // tabs for cards that are home early
+  if (hint && hint.s) { cardsAt(hint.s).forEach(id => cardEl[id].classList.add('hinted')); const d = hint.d, y = d.p === 't' && E.tab[d.c].y; $('ghosts').innerHTML += ghost('hinted', X(d.c), y ? y[y.length - 1] ?? Y1 : Y0); }
+  if (hint && hint.draw) $('ghosts').innerHTML += ghost('hinted', ...PS, KB);
+  $('pips').style.cssText = `left:${PS[0]}px;top:${PS[1]}px;transform:scale(${KB})`; const c = drawCost(), tag = (n, k) => n ? `−${n}${IC[k]}` : '';   // on the back of the deck: what the next draw costs. No cards left on it: turn it over, for free
   $('pips').innerHTML = E.stock.length ? c.s || c.r ? `<em>${[tag(c.s, 'S'), tag(c.r, 'R')].filter(Boolean).map(t => `<span>${t}</span>`).join('')}</em>` : '<em class="free">FREE</em>' : E.waste.length ? AGAIN : '';
 }
 const short = (n, from) => { n = Math.round(n); if (n < from) return n0(n); const [d, u] = n < 999500 ? [1e3, 'K'] : n < 999.5e6 ? [1e6, 'M'] : [1e9, 'B'], v = n / d; return (v < 100 ? v.toFixed(1).replace('.0', '') : n0(v)) + u; };   // 123,456 -> 123K, 1,250,000 -> 1.3M
@@ -1138,7 +1158,7 @@ function pill() {
   $('skill').disabled = lock || (R.role === 'sherpa' ? !u || u[0] && !E.uses : E.uses < 1); $('skill').setAttribute('aria-label', `${role().act.toLowerCase()}, ${E.uses} left`);
 }
 function refresh(jump) { if (jump) { shown = { m: R.E.m, a: altF() }; $('board').classList.add('jump'); } layout(); hud(); pill(); if (jump) { $('board').offsetWidth; $('board').classList.remove('jump'); } }
-function floaty(x, y, html, cls = '') { const e = document.createElement('div'); e.className = 'fl ' + cls; e.innerHTML = html; e.style.left = Math.max(30, Math.min(W - 30, x)) + 'px'; e.style.top = y + 'px'; $('fx').append(e); setTimeout(() => e.remove(), 1700); }
+function floaty(x, y, html, cls = '') { const e = document.createElement('div'); e.className = 'fl ' + cls; e.innerHTML = html; { const far = ROOM / 2 - 30; e.style.left = Math.max(195 - far, Math.min(195 + far, x)) + 'px'; }; e.style.top = y + 'px'; $('fx').append(e); setTimeout(() => e.remove(), 1700); }
 /* uncovering a face-down card earns a clip: it sits on that card's back, flies to the clip in the climb button, the number goes up, and then the card turns over.
    The card already counts as turned. Touching it (or its column) turns it straight away */
 let clips = [], held = [], grows = [], clipRun = 0;   // clips in the air, and cards still showing their back
@@ -1150,7 +1170,7 @@ function reveal(card) {
 }
 const hurry = c => held.filter(h => h.id >= 0 && (c == null || R.E.tab[c].u.includes(h.id))).forEach(h => { h.fast = 1; reveal(h.id); });
 function arc(art, card, num, icon, landed, dx = 0) {   // something earned leaves its card and arcs to its icon in the climb button; both give a little pop when it lands
-  const e = document.createElement('div'), x0 = pos[card][0] + CW / 2 + dx, y0 = pos[card][1] + CH / 2, g = $('g').getBoundingClientRect(), r = icon.getBoundingClientRect(), t0 = performance.now();
+  const e = document.createElement('div'), x0 = pos[card][0] + 24.5 * pos[card][2] + dx, y0 = pos[card][1] + 35 * pos[card][2], g = $('g').getBoundingClientRect(), r = icon.getBoundingClientRect(), t0 = performance.now();
   const x1 = (r.left + r.width / 2 - g.left) / SC, y1 = (r.top + r.height / 2 - g.top) / SC, mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 40;
   e.className = 'piece clip'; e.innerHTML = art; $('fx').append(e);
   (function f(t) { if (!e.isConnected) return; const u = Math.min(1, Math.max(0, (t - t0) / 400)), s = u * u * (3 - 2 * u), q = 1 - s;
@@ -1179,7 +1199,7 @@ function clipFly(card, v) {
 /* a sticker that grows: a boot print leaves the card's back next to the clip and spins up to the sticker, which wobbles as it lands. Same flight and landing as The Deep's Marine Snow */
 function growFly(x, card, id) {
   const i = R.st.indexOf(id), end = () => { grows = grows.filter(y => y !== x); }; if (i < 0) return end();
-  const e = x.e = document.createElement('div'), x0 = pos[card][0] + CW / 2 + 9, y0 = pos[card][1] + CH / 2, [x1, y1] = G.at(SLOTS[i] || .5, 13.5), t0 = performance.now(), wx = X(4) - 28, wy = Y0 + 24;
+  const e = x.e = document.createElement('div'), x0 = pos[card][0] + 24.5 * pos[card][2] + 9, y0 = pos[card][1] + 35 * pos[card][2], [x1, y1] = G.at(SLOTS[i] || .5, 13.5), t0 = performance.now(), wx = X(4) - 28, wy = Y0 + 24;
   // a card under the climb button: out to the left first, then up past the button's side, so only the clip goes to the button
   const legs = x0 > wx - 20 ? [[x0, y0, wx, y0, wx, wy], [wx, wy, wx, y1, x1, y1]] : [[x0, y0, (x0 + x1) / 2 + (x1 < x0 ? 60 : -60), Math.min(y0, y1) - 60, x1, y1]];
   const len = legs.map(l => Math.hypot(l[2] - l[0], l[3] - l[1]) + Math.hypot(l[4] - l[2], l[5] - l[3])), cut = len[1] ? len[0] / (len[0] + len[1]) : 1;
@@ -1198,12 +1218,12 @@ function faceFly(card, v) {   // a Jack, Queen or King sent home also earns a cl
     inAir(arc(`<svg class="pop0" width="25" height="37.5" viewBox="0 -1 20 30">${CLIPART}</svg>`, card, 'pR', $('nums').lastElementChild, e => { clips = clips.filter(c => c !== e); pill(); }), v); }, 340);
 }
 function paidNote(v) {   // what a draw cost, just above the deck
-  $('fx').querySelectorAll('.paid').forEach(e => e.remove()); floaty(PS[0] + CW / 2, PS[1] - 14, [v.s && `−${-v.s}${IC.S}`, v.r && `−${-v.r}${IC.R}`].filter(Boolean).join(' '), 'paid');
+  $('fx').querySelectorAll('.paid').forEach(e => e.remove()); floaty(...(UP ? [BAR.x + BAR.w + 40, PS[1] + QH / 2] : [PS[0] + QW / 2, PS[1] - 14]), [v.s && `−${-v.s}${IC.S}`, v.r && `−${-v.r}${IC.R}`].filter(Boolean).join(' '), 'paid');
 }
 function flush() {   // show what the last move earned
   let dy = 0; EV.forEach(v => { if (v.paid) return paidNote(v); if (v.flip && v.r && !calm) return clipFly(v.card, v.r); const fly = earned(v); if (fly) stepFly(v.card, v.s); const up = v.face && v.r && !calm; if (up) faceFly(v.card, v.r); const t = [v.s && `${v.s > 0 ? '+' : '−'}${Math.abs(v.s)}${fly ? '' : IC.S}`, v.r && !up && `${v.r > 0 ? '+' : '−'}${Math.abs(v.r)}${IC.R}`, v.c && `+${v.c}${IC.C}`].filter(Boolean).join(' '); let x, y;
-    if (v.card != null) [x, y] = [pos[v.card][0] + CW / 2, pos[v.card][1] + 20];
-    else if (v.st) { const i = R.st.indexOf(v.st); if (i < 0) return; [x, y] = G.at(SLOTS[i] || .5, 13.5); y -= 12; bump(v.st); } else { x = X(4) + 118; y = Y0 + 2; }
+    if (v.card != null) [x, y] = [pos[v.card][0] + 24.5 * pos[v.card][2], pos[v.card][1] + 20];
+    else if (v.st) { const i = R.st.indexOf(v.st); if (i < 0) return; [x, y] = G.at(SLOTS[i] || .5, 13.5); y -= 12; bump(v.st); } else { x = X(4) + 118 * KC; y = Y0 + 2; }
     if (t) { floaty(x, y - dy, t); dy += v.st ? 0 : 4; } }); EV = [];
 }
 const bump = id => { const e = $('st-' + id); if (e) { e.classList.remove('bump'); void e.getBoundingClientRect(); e.classList.add('bump'); } };
@@ -1229,8 +1249,9 @@ function stuck() {   // after every move: can the rest go home by itself?
   dead = null;   // running out of moves is only checked when Hint is pressed
 }
 function hit(x, y) {
-  if (y >= BAR.y - 4) { const l = [[PS[0], { p: 's' }], ...PW.map((p, c) => [p[0], { p: 'w', c }])].map(([a, h]) => [Math.abs(a + CW / 2 - x), h]).sort((a, b) => a[0] - b[0])[0]; return l[0] < 34 ? l[1] : null; }
-  const c = Math.floor((x - 8) / 53.5); if (c < 0 || c > 6) return null;
+  if (UP && x >= BAR.x - 6) { if (x > BAR.x + BAR.w + 6) return null; const l = [[PS[1], { p: 's' }], ...PW.map((p, c) => [p[1], { p: 'w', c }])].map(([a, h]) => [Math.abs(a + QH / 2 - y), h]).sort((a, b) => a[0] - b[0])[0]; return l[0] < 39 * KB ? l[1] : null; }
+  if (!UP && y >= BAR.y - 4) { const l = [[PS[0], { p: 's' }], ...PW.map((p, c) => [p[0], { p: 'w', c }])].map(([a, h]) => [Math.abs(a + CW / 2 - x), h]).sort((a, b) => a[0] - b[0])[0]; return l[0] < 34 ? l[1] : null; }
+  const c = Math.floor((x - X0 + 2.25 * KC) / (53.5 * KC)); if (c < 0 || c > 6) return null;
   if (y > Y0 - 6 && y < Y0 + CH + 7) return c < 4 ? { p: 'f', c } : null;
   if (y >= Y1 - 8 && y < BY - 4) { const t = R.E.tab[c]; let i = -1; t.y.forEach((v, k) => { if (y >= v) i = k; }); const last = t.y[t.y.length - 1] ?? Y1; return y > last + CH + 30 ? { p: 't', c, i: -1, far: true } : { p: 't', c, i }; } return null;
 }
@@ -1275,13 +1296,13 @@ const KEYED = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !
 const npile = k => /^[123]$/.test(k) && R && R.E && +k <= npiles() ? npiles() - k : -1;   // the engine counts piles from the deck outwards
 let ptr = null;
 function keyTip() {
-  const e = $('kcap'); let k = '', x = 0;
-  if (ptr && !drag && R && R.E && R.scr === 'play' && $('ov').hidden && ptr[1] < BAR.y + BAR.h) { const h = ptr[3] && ptr[1] >= BAR.y - 4 ? hit(ptr[0], ptr[1]) : null;
-    if (ptr[2]) { k = 'H'; x = 51; } else if (h && h.p === 's') { k = 'D'; x = PS[0] + CW / 2; } else if (h && h.p === 'w' && topOf(h.c) >= 0) { k = npiles() - h.c; x = PW[h.c][0] + CW / 2; } }
-  if (k) { e.textContent = k; e.style.left = x + 'px'; e.style.top = BAR.y - 5 + 'px'; } e.classList.toggle('on', !!k);
+  const e = $('kcap'), onBar = UP ? ptr && ptr[0] >= BAR.x - 6 : ptr && ptr[1] >= BAR.y - 4; let k = '', x = 0, y = 0;
+  if (ptr && !drag && R && R.E && R.scr === 'play' && $('ov').hidden && ptr[1] < BAR.y + BAR.h) { const h = ptr[3] && onBar ? hit(ptr[0], ptr[1]) : null;
+    if (ptr[2]) { k = 'H'; x = 51; y = BAR.y + 36 * KB; } else if (h && h.p === 's') { k = 'D'; x = PS[0] + QW / 2; y = PS[1] + QH / 2; } else if (h && h.p === 'w' && topOf(h.c) >= 0) { k = npiles() - h.c; x = PW[h.c][0] + QW / 2; y = PW[h.c][1] + QH / 2; } }
+  if (k) { e.textContent = k; e.style.left = (UP ? BAR.x + BAR.w + 2 : x) + 'px'; e.style.top = (UP ? y : BAR.y - 5) + 'px';   /* above its item, or on the bar's right edge when it stands upright */ } e.classList.toggle('on', !!k);
 }
 const pt = (e, r = $('g').getBoundingClientRect()) => { return [(e.clientX - r.left) / SC, (e.clientY - r.top) / SC]; };
-function lift1(h) { const ids = cardsAt(h); sel = h; drag = { ids, from: ids.map(i => pos[i]), open: !!spread }; spread = null; layout(); ids.forEach((i, k) => { cardEl[i]._t = null; cardEl[i].style.zIndex = 275 + k; cardEl[i].classList.add('drag'); }); }   // picks cards up under the finger
+function lift1(h) { const ids = cardsAt(h); sel = h; drag = { ids, from: ids.map(i => pos[i]), at: ids.map(i => pos[i]), open: !!spread }; spread = null; layout(); ids.forEach((i, k) => { cardEl[i]._t = null; cardEl[i].style.zIndex = 275 + k; cardEl[i].classList.add('drag'); }); }   // picks cards up under the finger
 function bindBoard() {
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#trk')) closeTips(); if (spread && !e.target.closest('#board')) unspread(); }, true);
   const b = $('board');
@@ -1290,11 +1311,11 @@ function bindBoard() {
   b.addEventListener('pointermove', e => { if (!down || e.pointerId !== down.id) return; const [x, y] = pt(e, down.r);
     const dx = x - down.x, dy = y - down.y;
     if (!drag) { const h = down.h; if (aim || Math.hypot(dx, dy) < 7 || !h || h.p === 's' || h.p === 't' && h.i < 0) return; if (!cardsAt(h).length) return; clearTimeout(down.t); lift1(h); }
-    drag.ids.forEach((i, k) => cardEl[i].style.transform = `translate(${drag.from[k][0] + dx}px,${drag.from[k][1] + dy}px)`); drag.dx = dx; drag.dy = dy; });
+    drag.ids.forEach((i, k) => { const [a, b, s] = drag.from[k], g = KC / s - 1; drag.at[k] = [a + dx - (down.x - a) * g, b + dy - (down.y - b) * g]; cardEl[i].style.transform = tf(...drag.at[k], KC); }); });   // a card from the bar grows to the columns' size around the finger
   const up = e => { if (!down || e.pointerId !== down.id) return; const { h, held, t, x, y } = down; down = null; clearTimeout(t); if (held) return;
     if (!drag) { if (e.type === 'pointerup') tap(h, x, y); return; }
-    const cx = drag.from[0][0] + (drag.dx || 0), cy = drag.from[0][1] + (drag.dy || 0), s = sel; drag = null;
-    const l = places(s).map(d => { const [x, y] = d.p === 'f' ? [X(d.c), Y0] : [X(d.c), R.E.tab[d.c].y[R.E.tab[d.c].y.length - 1] ?? Y1]; return [d, Math.abs(x - cx), Math.abs(y - cy)]; }).filter(a => a[1] < 40 && a[2] < 95).sort((a, b) => a[1] + a[2] - b[1] - b[2]);
+    const [cx, cy] = drag.at[0], s = sel; drag = null;
+    const l = places(s).map(d => { const [x, y] = d.p === 'f' ? [X(d.c), Y0] : [X(d.c), R.E.tab[d.c].y[R.E.tab[d.c].y.length - 1] ?? Y1]; return [d, Math.abs(x - cx), Math.abs(y - cy)]; }).filter(a => a[1] < 40 * KC && a[2] < 95 * KC).sort((a, b) => a[1] + a[2] - b[1] - b[2]);
     if (e.type === 'pointerup' && l.length && doMove(s, l[0][0])) return; sel = null; layout(); };
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   $('g').addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });   // a long press mustn't bring up the phone's own menu
@@ -1348,7 +1369,7 @@ function doDrop(c) {
   $('toast').className = ''; hurry(); drop(c); SND.home(); after();
 }
 function iceSlide(a, b) {   // a sheet of ice leaves one column and settles over another
-  const box = c => { const l = R.E.tab[c].y; return (l.length ? l[l.length - 1] : Y1) + CH - Y1; }, h0 = box(a), h1 = box(b), e = document.createElement('div'), t0 = performance.now(); e.className = 'icesheet'; $('fx').append(e);
+  const box = c => { const l = R.E.tab[c].y; return (l.length ? l[l.length - 1] : Y1) + CH - Y1; }, h0 = box(a), h1 = box(b), e = document.createElement('div'), t0 = performance.now(); e.className = 'icesheet'; e.style.width = CW + 'px'; $('fx').append(e);
   return new Promise(done => { (function f(t) { const u = Math.min(1, Math.max(0, (t - t0) / 480)), s = u * u * (3 - 2 * u), up = Math.sin(u * Math.PI);
     e.style.height = h0 + (h1 - h0) * s + 'px'; e.style.transform = `translate(${X(a) + (X(b) - X(a)) * s}px,${Y1 - 9 * up}px)`; if (u < 1) return requestAnimationFrame(f); e.remove(); done(); })(t0); });
 }
@@ -1360,7 +1381,7 @@ function doClimb() {
   const E = R.E, slide = o.fell == null ? null : E.tab[o.fell].u; if (slide) E.stock.push(slide.pop());   // The Avalanche: already saved, but its card waits on the deck until the climb has played out
   const nu = o.fresh ? { stock: E.stock, tab: E.tab, found: E.found } : null; if (nu) Object.assign(E, { stock: [], tab: nu.tab.map(() => ({ d: [], u: [] })), found: [0, 1, 2, 3].map(s => [...Array(13).keys()].map(i => s * 13 + i)) });   // the whole deck went home: the new one is saved already, but is dealt once the climb has played out
   const ice1 = E.frozen, thaw = ice0 !== ice1; if (thaw) E.frozen = ice0;   // The Deep Freeze: the ice stays put until then too
-  floaty(X(4) + 78, Y0 + 8, `+${n0(o.total)} M`, 'big'); layout(); pill();
+  floaty(X(4) + 78 * KC, Y0 + 8, `+${n0(o.total)} M`, 'big'); layout(); pill();
   tween(900, async () => {
     if (nu) { await wait(calm ? 0 : 250); if (R.E !== E) return; Object.assign(E, nu); refresh(); deal(); toast('Whole deck home! Here’s a new one'); await wait(calm ? 0 : 600); if (R.E !== E) return; }
     if (slide) { await wait(calm ? 0 : 250); if (R.E !== E) return; slide.push(E.stock.pop()); layout(); await wait(calm ? 0 : 260); if (R.E !== E) return; toast('A card tumbled onto a column'); }
@@ -1374,7 +1395,7 @@ function doClimb() {
 let tut = null;   // { i: step, meta, run: what was there before, open }
 const TUT_PAY = 5, tutAt = () => tut && tut.i >= 0 ? STEPS_T[tut.i] : null;
 const boxOf = e => { if (!e) return null; const g = $('g').getBoundingClientRect(), r = e.getBoundingClientRect(); return r.width ? [(r.left - g.left) / SC, (r.top - g.top) / SC, r.width / SC, r.height / SC] : null; };
-const cardBox = (id, n = 1) => [pos[id][0], pos[id][1], CW, CH * n], bit = (x, y) => [x, y, 0, 0], climbBox = () => boxOf($('climb')), deckBox = () => [...PS, CW, CH];
+const cardBox = (id, n = 1) => [pos[id][0], pos[id][1], 49 * pos[id][2], 70 * pos[id][2] * n], bit = (x, y) => [x, y, 0, 0], climbBox = () => boxOf($('climb')), deckBox = () => [...PS, QW, QH];
 const onTop = id => R.E.tab.some(t => t.u[t.u.length - 1] === id) || turned().some(s => cardsAt(s)[0] === id);
 /* a deal made for teaching: the cards that matter are placed, the rest are shuffled the same way every time */
 function rigDeal(ups, downs, next, seed) {
@@ -1433,7 +1454,7 @@ function tutFrame() {
   if (!show) { if (l._g !== '') l.innerHTML = l._g = ''; return; } const h = c.offsetHeight;
   if (x.shop) { setTo(c, 'top', '10px'); setTo($('ov'), 'paddingTop', h + 24 + 'px'); if (l._g !== '') l.innerHTML = l._g = ''; return; }
   if (tut.y == null || tut.h !== h + H) {   // in the gap under the columns if it fits there, else over the goggles (never over the goggles when they're what it's about)
-    const low = Math.max(...R.E.tab.map(t => t.y.length ? t.y[t.y.length - 1] + CH : Y1)), room = BAR.y - low, a = x.at(), up = a[1] < Y0 - 4; tut.h = h + H; tut.y = room > h + 20 ? BAR.y - h - (room - h) / 2 : up || x.low || x.near && room > h - 40 ? BAR.y - h - 12 : 10; }
+    const fl = UP ? H - 4 : BAR.y, low = Math.max(...R.E.tab.map(t => t.y.length ? t.y[t.y.length - 1] + CH : Y1)), room = fl - low, a = x.at(), up = a[1] < Y0 - 4; tut.h = h + H; tut.y = room > h + 20 ? fl - h - (room - h) / 2 : up || x.low || x.near && room > h - 40 ? fl - h - 12 : 10; }
   setTo(c, 'top', tut.y + 'px'); const y0 = tut.y, y1 = y0 + h, a = x.at(), into = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); let g = '';
   if (x.hi) g += x.hi().filter(Boolean).map(b => `<rect class="hl" x="${b[0] - 5}" y="${b[1] - 5}" width="${b[2] + 10}" height="${b[3] + 10}" rx="${b[2] < 60 && Math.abs(b[2] - b[3]) < 6 ? 40 : 9}"/>`).join('');
   if (a && !tut.open && !x.flat) { const px = into(195, a[0], a[0] + a[2]), below = a[1] + a[3] / 2 > (y0 + y1) / 2, py = below ? a[1] - (a[2] ? 5 : 0) : a[1] + a[3] + (a[2] ? 5 : 0), cy = below ? y1 : y0, cx = into(px, 40, 350);
@@ -1634,14 +1655,14 @@ const KEY = 'peak_v1';
 function save() {   // a daily climb is never saved: what's written is always the player's own climb and progress
   if (tut) return; if (!today) track(); const M = today ? dayKeep() : META, r = today ? today.run : R; try { localStorage.setItem(KEY, JSON.stringify({ META: M, R: r && { ...r, undo: [] } })); } catch (e) {}
 }
-function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.META) { Object.assign(META, d.META); if (META.lab.undo > 1) { META.lab.undo = 1; META.crystals += 8; } if (!d.META.ach) { META.top = Math.max(META.top, d.META.summits ? 7 : -1); } if (!deckOpen(META.deck)) META.deck = 'crew'; applyTune(); if (META.shinySt.some(x => !ST[x]) || META.bought.some(x => !ST[x])) { META.crystals += 14 * META.shinySt.filter(x => x === 'oxygen').length; META.shinySt = META.shinySt.filter(x => ST[x]); META.bought = META.bought.filter(x => ST[x]); }   // the Oxygen sticker is gone: its shine is paid back
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.META) { Object.assign(META, d.META); if (META.lab.undo > 1) { META.lab.undo = 1; META.crystals += 8; } if (!d.META.ach) { META.top = Math.max(META.top, d.META.summits ? 7 : -1); } if (!deckOpen(META.deck)) META.deck = 'crew'; applyTune(); if (META.shinySt.some(x => !ST[x]) || META.bought.some(x => !ST[x])) { META.crystals += 14 * META.shinySt.filter(x => x === 'oxygen').length; META.shinySt = META.shinySt.filter(x => ST[x]); META.bought = META.bought.filter(x => ST[x]); } META.spikes = META.spikes.filter(x => META.shinySt.includes(x));   // the Oxygen sticker is gone: its shine is paid back
     if (d.R && d.R.E) { R = d.R; R.undo = []; R.money += 7 * R.st.filter(x => x === 'oxygen').length; R.st = R.st.filter(x => ST[x]); if (R.shop) R.shop = R.shop.map(x => x && (ST[x] || itemOf(x)) ? x : null); if (R.solo && !(ST[R.solo.st] && itemOf(R.solo.it))) delete R.solo; if (R.nx && R.nx.tank) { R.money += 10 * R.nx.tank; delete R.nx.tank; } R.E.trip ??= Math.max(1, (R.E.maxPasses || 3) - (R.E.passes || 3) + 1); R.E.idle ??= 0; R.role ??= 'sherpa'; R.E.early ??= []; R.E.uses ??= R.E.undos ?? 3; R.boss ??= R.E.boss || pickBoss(); } } } catch (e) {} }
 const AR = d => `<svg class="ar" viewBox="0 0 20 20"><path d="${{ up: 'M10 17V4M4 9.500L10 3.500 16 9.500', down: 'M10 3V16M4 10.500L10 16.500 16 10.500', back: 'M17 10H4M9.500 4L3.500 10 9.500 16' }[d]}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const pillN = (k, v, cls = '') => `<span class="pn ${cls}">${IC[k]}${v}</span>`;
 let closeFn = null;
 function modal(title, body, o = {}) {
   closeFn = o.close || null; $('ov').hidden = false; document.body.classList.add('menu'); $('ov').onclick = null; const keep = o.keep && $('mb') ? $('mb').scrollTop : 0;
-  $('ov').innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-label="${title}"><header>${o.l || ''}<h2>${o.over ? `<small>${o.over}</small>` : ''}${title}</h2>${o.r || ''}${closeFn ? `<button class="cx" id="cx" aria-label="Back">${AR('back')}</button>` : ''}</header><div class="mb" id="mb">${body}</div>${o.foot ? `<footer>${o.foot}</footer>` : ''}</div>`;
+  $('ov').innerHTML = `<div class="panel${o.wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-label="${title}"><header>${o.l || ''}<h2>${o.over ? `<small>${o.over}</small>` : ''}${title}</h2>${o.r || ''}${closeFn ? `<button class="cx" id="cx" aria-label="Back">${AR('back')}</button>` : ''}</header><div class="mb" id="mb">${body}</div>${o.foot ? `<footer>${o.foot}</footer>` : ''}</div>`;
   if (o.keep) { $('mb').scrollTop = keep; $('ov').firstChild.style.animation = 'none'; } if (closeFn) $('cx').onclick = closeFn;
 }
 const on = (sel, f) => $('ov').querySelectorAll(sel).forEach(b => b.onclick = () => f(b));
@@ -1713,10 +1734,10 @@ function intro(tops) { if (R.E.kept) gather(tops); else deal(); showBoss(); stuc
 const pileTops = () => PW.map((p, k) => [topOf(k), p]).filter(t => t[0] >= 0);
 function gather(tops = []) {
   if (!tops.length) return; SND.deal(tops.length + 1); if (calm) return; const b = $('board'); b.classList.add('jump');
-  tops.forEach(([id, p]) => { const e = cardEl[id]; e._t = null; e.style.transform = `translate(${p[0]}px,${p[1]}px)`; }); b.offsetWidth; b.classList.remove('jump'); layout();
+  tops.forEach(([id, p]) => { const e = cardEl[id]; e._t = null; e.style.transform = tf(...p, KB); }); b.offsetWidth; b.classList.remove('jump'); layout();
   tops.forEach(([id]) => cardEl[id].classList.remove('hide')); setTimeout(() => { if (R && R.scr === 'play' && !drag) layout(); }, 320);
 }
-function deal() { SND.deal(10); if (calm) return; const b = $('board'); b.classList.add('jump'); const home = new Set([...R.E.found.flat(), ...R.E.early]); cardEl.forEach((e, id) => { if (home.has(id)) return; e._t = null; e.style.transform = `translate(${PS[0]}px,${PS[1]}px)`; }); b.offsetWidth; b.classList.remove('jump'); R.E.tab.forEach((t, c) => [...t.d, ...t.u].forEach((id, i) => cardEl[id].style.transitionDelay = (c * 45 + i * 18) + 'ms')); layout(); setTimeout(() => cardEl.forEach(e => e.style.transitionDelay = ''), 750); }
+function deal() { SND.deal(10); if (calm) return; const b = $('board'); b.classList.add('jump'); const home = new Set([...R.E.found.flat(), ...R.E.early]); cardEl.forEach((e, id) => { if (home.has(id)) return; e._t = null; e.style.transform = tf(...PS, KB); }); b.offsetWidth; b.classList.remove('jump'); R.E.tab.forEach((t, c) => [...t.d, ...t.u].forEach((id, i) => cardEl[id].style.transitionDelay = (c * 45 + i * 18) + 'ms')); layout(); setTimeout(() => cardEl.forEach(e => e.style.transitionDelay = ''), 750); }
 
 /* ---- in a run */
 function stuckMenu(total, can) {
@@ -1753,7 +1774,7 @@ function swapMenu(sel = null) {
   on('[data-r]', x => { swapMenu(x.dataset.r); $('ov').firstChild.style.animation = 'none'; }); $('r-go').onclick = () => { takeRole(sel); save(); scene(); refresh(); shopMenu(); toast(`You’re the ${role().n} now`); };
 }
 function heliMenu() {
-  modal('Helicopter', `<p class="lead">Pick a sticker to fly out. It’s gone for this climb.</p>` + R.st.map(id => offer(id, `<button class="btn" data-h="${id}">TAKE IT OFF ${IC.C} ${priceOf('heli')}</button>`)).join(''), { close: () => shopMenu() });
+  modal('Helicopter', `<p class="lead">Pick a sticker to fly out. It’s gone for this climb.</p>` + loose().map(id => offer(id, `<button class="btn" data-h="${id}">TAKE IT OFF ${IC.C} ${priceOf('heli')}</button>`)).join(''), { close: () => shopMenu() });
   on('[data-h]', b => { const id = b.dataset.h; if (flyOut(id)) { SND.coin(); save(); hud(); shopMenu(); toast(ST[id].n + ' flown out'); } });
 }
 const ITEM_SAID = { refill: () => `Back to ${usesText(role())}`, bar: () => '+1 climb next encounter', weather: () => 'The next storm has lost its power' };
@@ -1765,7 +1786,7 @@ function shopMenu(keep) {
   if (!tut && topUp()) save();
   const show = R.shop.filter(id => id && (itemOf(id) || canHold(id)));   // a sticker with no slot to go in isn't offered. Flying one out brings it back
   modal('Supply drop', deadNote() + (show.map(id => itemOf(id) ? itemOffer(id, `<button class="btn buy" data-i="${id}" ${R.money < priceOf(id) ? 'disabled' : ''}>${IC.C} ${priceOf(id)}</button>`) : offer(id, `<button class="btn buy" data-b="${id}" ${R.money < priceOf(id) ? 'disabled' : ''}>${IC.C} ${priceOf(id)}</button>`)).join('') || `<p class="lead">${R.shop.some(Boolean) ? 'Your sticker slots are full. Climb on!' : 'All sold out. Climb on!'}</p>`),
-    { keep, l: pillN('C', R.money, 'l gold'), r: `<button class="pn r" id="sp" aria-label="Your stickers"><svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.500" fill="#F2F5F7" stroke="#14202C" stroke-width="2.200"/><path d="M10 5V15M5 10H15" stroke="#14202C" stroke-width="2.600"/></svg>${slotsUsed()}<small>/${lab('slots')}</small></button>`, foot: `<button class="btn" id="rr" ${R.money < rerollCost() ? 'disabled' : ''}>REROLL ${IC.C} ${rerollCost()}</button>` + btn('go', `CONTINUE ${AR('up')}`, 'go') });
+    { keep, wide: 1, l: pillN('C', R.money, 'l gold'), r: `<button class="pn r" id="sp" aria-label="Your stickers"><svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.500" fill="#F2F5F7" stroke="#14202C" stroke-width="2.200"/><path d="M10 5V15M5 10H15" stroke="#14202C" stroke-width="2.600"/></svg>${slotsUsed()}<small>/${lab('slots')}</small></button>`, foot: `<button class="btn" id="rr" ${R.money < rerollCost() ? 'disabled' : ''}>REROLL ${IC.C} ${rerollCost()}</button>` + btn('go', `CONTINUE ${AR('up')}`, 'go') });
   on('[data-i]', b => { if (tutOk('buy')) useItem(b.dataset.i); }); on('[data-b]', b => { if (tutOk('buy') && buy(b.dataset.b)) { SND.slap(); save(); hud(); shopMenu(true); bump(b.dataset.b); } });
   $('rr').onclick = () => { if (!tutOk('buy')) return; R.money -= rerollCost(); rollShop(true); stockRefill(); save(); hud(); shopMenu(true); }; $('sp').onclick = () => packMenu(() => shopMenu());
   $('go').onclick = () => { if (tut) return void (tutOk('buy') && tutStorm()); const tops = pileTops(); next(); save(); showPlay(); shown.a -= .035; tween(700); intro(tops); };
@@ -1828,7 +1849,9 @@ function endRun(how, got, why) {
 }
 
 /* ---- crystal lab: same layout as The Deep's Pearl lab. rows scroll sideways, a tap opens the sheet at the bottom */
-let labTab = 0;
+let labTab = 0, spiking = false;   // spiking = the sticker tab was opened to choose where an Ice Spike goes
+const spikeArt = (x, y, k, a = 0, c = FK.ice, st = '') => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})"><path d="M-8 -13L-3 -16 3 -14.500 8 -16 6.500 -4 3.500 7 0 17 -3.500 7 -6.500 -4Z" fill="${c}" stroke="${FK.ink}" stroke-width="2.600" stroke-linejoin="round" ${st}/>${st ? '' : `<path d="M3 -14.500L1.500 -3 0 17 3.500 7 6.500 -4 8 -16Z" fill="${FK.iced}"/><path d="M-4 -10L-2.500 1" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/>`}</g>`;
+const pinned = id => stickSVG(id, META.shinySt.includes(id)).replace(/<\/svg>$/, (spiked(id) ? spikeArt(51, 50, .78, 32) : '') + '</svg>');   // how a sticker looks in the lab
 /* upgrades as plain pictures of the part of the screen they change. solid = what you have, dashed = what the upgrade adds. n = now, m = after it (0 when maxed out) */
 function labPic(id, n, m, say) {
   const I = FK.ink, B = FK.bone, ICE = FK.ice, D = FK.iced, DK = `fill="none" stroke="${ICE}" stroke-width="2.4" stroke-dasharray="4.5 3.2"`, LT = `fill="#CBE8F2" stroke="#2F7FA3" stroke-width="2.4" stroke-dasharray="4.5 3.2"`;   // dashed on dark, dashed on light
@@ -1856,26 +1879,36 @@ function labPic(id, n, m, say) {
 const STAR = `<svg class="star" viewBox="0 0 20 20" aria-hidden="true">${spark(10, 10, 9)}</svg>`, SUITN = ['Spades', 'Hearts', 'Diamonds', 'Clubs'];
 const suitIc = (s, z = 24) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${suit(s, 12, 12, z, s === 1 || s === 2 ? FK.red : FK.ink)}</svg>`, rkN = c => RK[rank(c)] || rank(c);
 function labMenu(back, keep) {
-  const tabs = ['UPGRADES', 'CARDS', 'STICKERS'], can = c => META.dev || META.crystals >= c ? '' : 'disabled', was = keep ? [...$('ov').querySelectorAll('.hrow')].map(r => r.scrollLeft) : [];
+  if (labTab !== 2) spiking = false; const tabs = ['UPGRADES', 'CARDS', 'STICKERS'], can = c => META.dev || META.crystals >= c ? '' : 'disabled', was = keep ? [...$('ov').querySelectorAll('.hrow')].map(r => r.scrollLeft) : [];
   let b = `<div class="seg">${tabs.map((t, i) => `<button data-t="${i}" class="${i === labTab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  if (labTab === 0) b += LAB.map(L => { const i = META.lab[L.id] || 0, f = v => L.id === 'undo' ? usesOf(role(), v) : L.x ? '×' + v : v, mx = i >= L.p.length; return plate(L.n.toUpperCase(), `<div class="up">${labPic(L.id, L.id === 'undo' ? usesOf(role()) : L.v[i], mx ? 0 : L.id === 'undo' ? usesOf(role(), L.v[i + 1]) : L.v[i + 1], mx ? `${f(L.v[i])}, maxed out` : `${f(L.v[i])} now, ${f(L.v[i + 1])} after the upgrade`)}${META.dev ? `<span class="pm"><button class="btn sm" data-ud="${L.id}" ${i ? '' : 'disabled'} aria-label="Less: ${L.n}">−</button><button class="btn go sm" data-u="${L.id}" ${mx ? 'disabled' : ''} aria-label="More: ${L.n}">+</button></span>` : mx ? '<span class="max">MAX</span>' : `<button class="btn go sm" data-u="${L.id}" ${can(L.p[i])}>${IC.K} ${L.p[i]}</button>`}</div>`); }).join('');
+  if (labTab === 0) b += LAB.map(L => { const i = META.lab[L.id] || 0, f = v => L.id === 'undo' ? usesOf(role(), v) : L.x ? '×' + v : v, mx = i >= L.p.length; return plate(L.n.toUpperCase(), `<div class="up">${labPic(L.id, L.id === 'undo' ? usesOf(role()) : L.v[i], mx ? 0 : L.id === 'undo' ? usesOf(role(), L.v[i + 1]) : L.v[i + 1], mx ? `${f(L.v[i])}, maxed out` : `${f(L.v[i])} now, ${f(L.v[i + 1])} after the upgrade`)}${META.dev ? `<span class="pm"><button class="btn sm" data-ud="${L.id}" ${i ? '' : 'disabled'} aria-label="Less: ${L.n}">−</button><button class="btn go sm" data-u="${L.id}" ${mx ? 'disabled' : ''} aria-label="More: ${L.n}">+</button></span>` : mx ? '<span class="max">MAX</span>' : `<button class="btn go sm" data-u="${L.id}" ${can(L.p[i])}>${IC.K} ${L.p[i]}</button>`}</div>`); }).join('') + spikePlate(can);
   else if (labTab === 1) b += SUITN.map((n, s) => plate(`${suitIc(s)} ${n.toUpperCase()}`, `<div class="hrow">${[...Array(13).keys()].map(i => { const c = s * 13 + i, h = META.shiny.includes(c); return `<button class="mini ${isRed(c) ? 'red' : ''} ${h ? 'shiny' : ''}" data-c="${c}" aria-label="${rkN(c)} of ${n}${h ? ', shiny' : ''}"><b>${rkN(c)}</b>${suitIc(s)}${h ? STAR : ''}</button>`; }).join('')}</div>`, 'rowp')).join('');
-  else b += Object.keys(CATS).map(k => { const all = STICKERS.filter(s => s.cat === k), l = all.filter(s => META.dev || META.bought.includes(s.id)); return l.length ? plate(`${catName({ cat: k })} <i class="cnt">${l.length}/${all.length}</i>`, `<div class="hrow">${l.map(s => `<button class="gch" data-s="${s.id}" aria-label="${s.n}${META.shinySt.includes(s.id) ? ', shiny' : ''}">${stickSVG(s.id, META.shinySt.includes(s.id))}</button>`).join('')}</div>`, 'rowp c-' + k) : ''; }).join('') || '<p class="lead">Stickers you buy in a supply drop will show up here to shine.</p>';
+  else b += (spiking ? '<p class="lead spl">Tap a shiny sticker to put an Ice Spike in it.</p>' : '') + Object.keys(CATS).map(k => { const all = STICKERS.filter(s => s.cat === k), l = all.filter(s => META.dev || META.bought.includes(s.id)); return l.length ? plate(`${catName({ cat: k })} <i class="cnt">${l.length}/${all.length}</i>`, `<div class="hrow">${l.map(s => `<button class="gch ${spiking ? META.shinySt.includes(s.id) && !spiked(s.id) ? 'aim' : 'dim' : ''}" data-s="${s.id}" aria-label="${s.n}${META.shinySt.includes(s.id) ? ', shiny' : ''}${spiked(s.id) ? ', held by an Ice Spike' : ''}">${pinned(s.id)}</button>`).join('')}</div>`, 'rowp c-' + k) : ''; }).join('') || '<p class="lead">Stickers you buy in a supply drop will show up here to shine.</p>';
   modal('Crystal lab', b, { close: back, keep, l: pillN('K', META.crystals, 'l') }); $('ov').querySelectorAll('.hrow').forEach((r, i) => { r.scrollLeft = was[i] || 0; });
   if (META.dev) { const c = $('ov').querySelector('header .pn'); c.style.cursor = 'pointer'; c.onclick = () => { META.crystals += 50; re(); }; }
   const pay = c => { if (META.dev) return true; if (META.crystals < c) return false; META.crystals -= c; SND.crystal(); return true; }, re = () => { save(); labMenu(back, true); };
-  on('[data-t]', x => { labTab = +x.dataset.t; labMenu(back); });
+  on('[data-t]', x => { labTab = +x.dataset.t; spiking = false; labMenu(back); }); on('#spk', () => { spiking = true; labTab = 2; labMenu(back); });
   on('[data-ud]', x => { const id = x.dataset.ud; META.lab[id] = Math.max(0, (META.lab[id] || 0) - 1); re(); });
   on('[data-u]', x => { const L = LAB.find(l => l.id === x.dataset.u), i = META.lab[L.id] || 0; if (pay(L.p[i])) { META.lab[L.id] = i + 1; re(); } });
   const card = c => sheet(`[data-c="${c}"]`, `<div class="big">${faceSVG(c)}</div>`, `${rkN(c)} of ${SUITN[suitOf(c)]}`, `A shiny card is worth <b>2x</b> ${IC.S} for good.`, META.shiny.includes(c), shinyCost(c), () => { if (META.dev && META.shiny.includes(c)) META.shiny = META.shiny.filter(x => x !== c); else { if (!pay(shinyCost(c))) return; META.shiny.push(c); } cardEl[c].innerHTML = BACK + faceSVG(c); re(); card(c); });
-  const stick = id => { const s = ST[id], h = META.shinySt.includes(id); sheet(`[data-s="${id}"]`, stickSVG(id, h), s.n, `${desc(s, h ? 2 : 1)}</p><p>${h ? 'Doesn’t use a slot.' : `<b>Shiny:</b> ${desc(s, 2) !== desc(s) ? desc(s, 2) + ', and it' : 'It'} doesn’t use a slot`}`, h, shinyStickerCost(s), () => { if (META.dev && META.shinySt.includes(id)) META.shinySt = META.shinySt.filter(x => x !== id); else { if (!pay(shinyStickerCost(s))) return; META.shinySt.push(id); } re(); stick(id); }); };
+  const stick = id => { const s = ST[id], h = META.shinySt.includes(id); sheet(`[data-s="${id}"]`, pinned(id), s.n, `${desc(s, h ? 2 : 1)}</p><p>${h ? spiked(id) ? `You start every climb with it${inRun() && !R.st.includes(id) ? ', from your next one' : ''}. It doesn’t use a slot.` : 'Doesn’t use a slot.' : `<b>Shiny:</b> ${desc(s, 2) !== desc(s) ? desc(s, 2) + ', and it' : 'It'} doesn’t use a slot`}`, h, shinyStickerCost(s), () => { if (META.dev && META.shinySt.includes(id)) { META.shinySt = META.shinySt.filter(x => x !== id); META.spikes = META.spikes.filter(x => x !== id); } else { if (!pay(shinyStickerCost(s))) return; META.shinySt.push(id); } re(); stick(id); }, h ? spikeBtn(id) : '');
+    if ($('spike')) $('spike').onclick = e => { if (spiked(id)) return twoTap(e.currentTarget, 'TAP AGAIN · NO REFUND', () => { META.spikes = META.spikes.filter(x => x !== id); re(); stick(id); }); if (META.spikes.length >= SPIKES.length || !pay(SPIKES[META.spikes.length])) return; META.spikes.push(id); spiking = false; SND.slap(); re(); stick(id); }; };
   on('[data-c]', x => x.classList.contains('pick') ? unsheet() : card(+x.dataset.c)); on('[data-s]', x => x.classList.contains('pick') ? unsheet() : stick(x.dataset.s));
 }
+/* Ice Spikes on the upgrades tab. Buying one goes on to the stickers, and nothing is paid until it's in one */
+function spikePlate(can) {
+  const n = META.spikes.length, full = n >= SPIKES.length, any = META.shinySt.some(id => !spiked(id));
+  return plate('ICE SPIKES', `<div class="up"><svg class="lp" role="img" aria-label="${n} of ${SPIKES.length} used" width="184" height="68" viewBox="0 0 184 68">${SPIKES.map((_, i) => i < n ? spikeArt(36 + i * 56, 34, 1.7) : spikeArt(36 + i * 56, 34, 1.7, 0, '#CBE8F2', `style="stroke:#2F7FA3;stroke-width:1.5;stroke-dasharray:3 2.2"`)).join('')}</svg>${full ? '<span class="max">MAX</span>' : `<button class="btn go sm" id="spk" ${any ? can(SPIKES[n]) : 'disabled'}>${IC.K} ${META.dev ? 0 : SPIKES[n]}</button>`}</div><p class="spn">${any || full ? 'Holds a shiny sticker in place, so you start every climb with it.' : 'Starts every climb with a shiny sticker. Make one shiny first.'}</p>`);
+}
+function spikeBtn(id) {
+  const n = META.spikes.length, c = SPIKES[n]; if (spiked(id)) return '<button class="btn" id="spike">TAKE THE ICE SPIKE OUT</button>';
+  return c == null ? '<button class="btn" id="spike" disabled>ALL ICE SPIKES USED</button>' : `<button class="btn go" id="spike" ${META.dev || META.crystals >= c ? '' : 'disabled'}>${META.dev ? 'ICE SPIKE FOR FREE' : `${META.crystals >= c ? 'ICE SPIKE ·' : 'ICE SPIKE NEEDS'} ${IC.K} ${c}`}</button>`;
+}
 function unsheet() { const e = $('sheet'); if (e) e.remove(); $('ov').querySelectorAll('.pick').forEach(p => p.classList.remove('pick')); if ($('mb')) $('mb').style.paddingBottom = ''; }
-function sheet(cell, pic, name, text, own, cost, buyIt) {
+function sheet(cell, pic, name, text, own, cost, buyIt, extra = '') {
   const again = !!$('sheet'); unsheet(); const c = $('ov').querySelector(cell); if (c) c.classList.add('pick'); const ok = META.crystals >= cost;
-  $('ov').insertAdjacentHTML('beforeend', `<div id="sheet" role="dialog" aria-label="${name}"${again ? ' style="animation:none"' : ''}><button class="sx" id="sx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/></svg></button><div class="srow">${pic}<div><h3>${name}</h3><p>${text}</p></div></div><button class="btn go" id="shine" ${!META.dev && (own || !ok) ? 'disabled' : ''}>${META.dev ? (own ? 'REMOVE SHINE' : 'SHINE FOR FREE') : own ? 'ALREADY SHINY' : `${ok ? 'SHINE ·' : 'NEED'} ${IC.K} ${cost}`}</button></div>`);
-  $('sx').onclick = unsheet; $('shine').onclick = buyIt;
+  $('ov').insertAdjacentHTML('beforeend', `<div id="sheet" role="dialog" aria-label="${name}"${again ? ' style="animation:none"' : ''}><button class="sx" id="sx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/></svg></button><div class="srow">${pic}<div><h3>${name}</h3><p>${text}</p></div></div>${extra && !META.dev ? '' : `<button class="btn go" id="shine" ${!META.dev && (own || !ok) ? 'disabled' : ''}>${META.dev ? (own ? 'REMOVE SHINE' : 'SHINE FOR FREE') : own ? 'ALREADY SHINY' : `${ok ? 'SHINE ·' : 'NEED'} ${IC.K} ${cost}`}</button>`}${extra}</div>`);
+  $('sx').onclick = unsheet; if ($('shine')) $('shine').onclick = buyIt;
   if (c) { const m = $('mb'), sh = $('sheet').offsetHeight, k = SC, r = c.closest('.plate').getBoundingClientRect(), top = $('g').getBoundingClientRect().top + (H - sh - 18) * k; m.style.paddingBottom = sh + 'px'; if (r.bottom > top) m.scrollTop += (r.bottom - top) / k; }   // keep the picked one in view above the sheet
 }
 addEventListener('scroll', () => scrollX && scrollTo(0, scrollY));   // the strap is wider than the window: focusing something must never slide the page sideways
@@ -1938,7 +1971,7 @@ async function packUp(o, tag) { const u = await squeeze(new TextEncoder().encode
 async function unpackSave(t) { if (!t.startsWith('PEAK1:')) throw 0; const s = atob(t.slice(6).replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/')); return JSON.parse(new TextDecoder().decode(await squeeze(Uint8Array.from(s, c => c.charCodeAt(0)), DecompressionStream))); }
 function readSave(d) {   // keep only what makes sense, so a damaged code can't break the game
   if (!d || typeof d !== 'object' || !('crystals' in d)) throw 0; const m = META_DEF(), num = (v, hi = 1e12) => Math.max(0, Math.min(hi, Math.floor(+v) || 0)), ids = a => [...new Set(Array.isArray(a) ? a : [])].filter(x => ST[x]), f = v => typeof v === 'number' && v >= 0 && v <= 1 ? v : .5;
-  m.crystals = num(d.crystals, 1e6); m.best = num(d.best); m.summits = num(d.summits, 1e6); m.tut = d.tut ? 1 : 0; m.bought = ids(d.bought); m.shinySt = ids(d.shinySt); m.shiny = [...new Set(Array.isArray(d.shiny) ? d.shiny : [])].filter(c => Number.isInteger(c) && c >= 0 && c < 52);
+  m.crystals = num(d.crystals, 1e6); m.best = num(d.best); m.summits = num(d.summits, 1e6); m.tut = d.tut ? 1 : 0; m.bought = ids(d.bought); m.shinySt = ids(d.shinySt); m.spikes = ids(d.spikes).filter(x => m.shinySt.includes(x)).slice(0, SPIKES.length); m.shiny = [...new Set(Array.isArray(d.shiny) ? d.shiny : [])].filter(c => Number.isInteger(c) && c >= 0 && c < 52);
   LAB.forEach(L => { const v = num((d.lab || {})[L.id], L.p.length); if (v) m.lab[L.id] = v; }); ACHS.forEach(a => { if (d.ach && d.ach[a.id]) m.ach[a.id] = 1; }); m.top = Math.min(7, Math.floor(+(d.top ?? (m.summits ? 7 : -1))) || 0); m.ibex = num(d.ibex, 1e6); if (DECKS.some(x => x[0] === d.deck && (!ACHS.some(a => a.id === d.deck) || m.ach[d.deck]))) m.deck = d.deck; m.role = roleOf(d.role).id; m.seed = Number.isInteger(d.seed) ? d.seed : META.seed; m.climbs = num(d.climbs, 1e9); m.sfxVol = f(d.sfxVol); m.musVol = f(d.musVol);
   { const D = d.daily, hist = {}, ok = x => Number.isInteger(+x) && +x > 0 && +x % DAY === 0; if (D && typeof D === 'object') { Object.entries(D.hist || {}).slice(0, 5000).forEach(([k, v]) => { if (ok(k) && num(v)) hist[k] = num(v); }); m.daily = { day: ok(D.day) ? +D.day : 0, score: D.score == null ? null : num(D.score), best: num(D.best), hist }; } }
   TUNE_UI.forEach(([k, , lo, hi]) => { const v = (d.tune || {})[k]; if (Number.isInteger(v) && v >= lo && v <= hi && v !== TUNE_DEF[k]) m.tune[k] = v; }); return m;
